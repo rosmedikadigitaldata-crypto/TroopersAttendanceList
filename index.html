@@ -6281,7 +6281,7 @@ function triggerPngDownload(dataUrl, fileName) {
 
     // Otomatis mulai kamera jika dibuka di HP
     window.addEventListener('load', () => {
-      document.getElementById('manualInput').addEventListener('keydown', (e) => {
+      document.getElementById('manualInput')?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') lookupManual();
       });
     });
