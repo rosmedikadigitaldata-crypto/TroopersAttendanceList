@@ -5126,335 +5126,883 @@
     // =========================================================================
     // DOWNLOAD PNG ATTENDANCE RECORD (SESUAI TEMPLATE + LOGO ROS + TIMESTAMP)
     // =========================================================================
-    const ATTENDANCE_PNG_PROFESSIONS = [
-  'Dokter',
-  'Perawat',
-  'Bidan',
-  'Apoteker',
-  'Fisioterapis',
-  'Psikolog',
-  'Driver Ambulance',
-  'Henchmen'
-];
+    function drawRosLogoOnCanvas(ctx, x, y, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
 
-const ATTENDANCE_PNG_PER_PAGE = 50;
+      const pathR = new Path2D('M18 14 H90 C114 14 123 26 123 42 C123 55 115 64 101 67 L125 98 H89 L68 69 H52 V98 H18 Z');
+      const pathO = new Path2D('M188 14 C222 14 240 30 240 56 C240 82 222 98 188 98 C154 98 136 82 136 56 C136 30 154 14 188 14 Z');
+      const pathS = new Path2D('M350 14 H288 C264 14 254 25 254 41 C254 57 264 67 288 67 H316 C321 67 323 69 323 72 C323 75 321 77 315 77 H254 V98 H318 C342 98 352 87 352 71 C352 55 342 45 318 45 H290 C285 45 283 43 283 40 C283 37 285 35 291 35 H350 Z');
+      const letters = [pathR, pathO, pathS];
 
-/**
- * Menghasilkan dan mengunduh file PNG Attendance Record yang dikelompokkan
- * berdasarkan profesi (maksimal 50 peserta per file PNG).
- */
-async function exportAttendanceRecordPng() {
-  const evt = (typeof AppState !== 'undefined' && AppState.activeEvent) ? AppState.activeEvent : null;
-  const participants = (typeof AppState !== 'undefined' && Array.isArray(AppState.participants))
-    ? AppState.participants
-    : [];
+      ctx.save();
+      ctx.translate(13, 13);
+      ctx.globalAlpha = 0.22;
+      ctx.fillStyle = '#141414';
+      ctx.strokeStyle = '#141414';
+      ctx.lineWidth = 14;
+      letters.forEach(p => {
+        ctx.fill(p);
+        ctx.stroke(p);
+      });
+      ctx.restore();
 
-  if (!evt) {
-    if (typeof showToast === 'function') {
-      showToast('Pilih atau aktifkan event terlebih dahulu.', 'error');
-    }
-    return;
-  }
-
-  if (!participants.length) {
-    if (typeof showToast === 'function') {
-      showToast('Belum ada data peserta untuk diunduh sebagai PNG.', 'error');
-    }
-    return;
-  }
-
-  // Kelompokkan peserta per profesi sesuai urutan baku
-  const grouped = {};
-  ATTENDANCE_PNG_PROFESSIONS.forEach((prof) => {
-    grouped[prof] = [];
-  });
-
-  participants.forEach((p) => {
-    const rawProf = String(p.profession || '').trim();
-    const matchedProf = ATTENDANCE_PNG_PROFESSIONS.find(
-      (item) => item.toLowerCase() === rawProf.toLowerCase()
-    ) || 'Henchmen';
-    grouped[matchedProf].push(p);
-  });
-
-  // Format timestamp download saat tombol diklik
-  const now = new Date();
-  const pad = (n) => String(n).padStart(2, '0');
-  const downloadTs = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}, ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} WIB`;
-
-  const safeEventName = String(evt.name || 'Event').replace(/[^a-zA-Z0-9_-]+/g, '_');
-  let totalFiles = 0;
-
-  // Iterasi tiap profesi -> buat 1 atau lebih PNG (50 peserta per halaman)
-  for (const profName of ATTENDANCE_PNG_PROFESSIONS) {
-    const profList = grouped[profName] || [];
-    if (!profList.length) continue;
-
-    // Urutkan nama peserta secara alfabetis
-    profList.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id'));
-
-    const totalPages = Math.ceil(profList.length / ATTENDANCE_PNG_PER_PAGE);
-
-    for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
-      const start = pageIdx * ATTENDANCE_PNG_PER_PAGE;
-      const chunk = profList.slice(start, start + ATTENDANCE_PNG_PER_PAGE);
-
-      const dataUrl = renderAttendanceProfessionCanvasPng({
-        eventName: evt.name || '-',
-        eventDate: evt.date || '-',
-        eventLocation: evt.location || '-',
-        profession: profName,
-        totalInProfession: profList.length,
-        page: pageIdx + 1,
-        totalPages: totalPages,
-        startNumber: start + 1,
-        rows: chunk,
-        downloadTimestamp: downloadTs
+      [9, 6, 3].forEach(offset => {
+        ctx.save();
+        ctx.translate(offset, offset);
+        ctx.fillStyle = '#141414';
+        ctx.strokeStyle = '#141414';
+        ctx.lineWidth = 14;
+        letters.forEach(p => {
+          ctx.fill(p);
+          ctx.stroke(p);
+        });
+        ctx.restore();
       });
 
-      const safeProf = profName.replace(/[^a-zA-Z0-9_-]+/g, '_');
-      const pageSuffix = totalPages > 1 ? `_Hal${pageIdx + 1}` : '';
-      const fileName = `Attendance_${safeEventName}_${safeProf}${pageSuffix}.png`;
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 9;
+      letters.forEach(p => {
+        ctx.fill(p);
+        ctx.stroke(p);
+      });
 
-      triggerPngDownload(dataUrl, fileName);
-      totalFiles++;
+      const pinkGrad = ctx.createLinearGradient(0, 14, 0, 98);
+      pinkGrad.addColorStop(0, '#F24478');
+      pinkGrad.addColorStop(1, '#DF2B61');
 
-      // Jeda singkat agar browser tidak memblokir multiple download
-      await new Promise((resolve) => setTimeout(resolve, 260));
+      letters.forEach(p => {
+        ctx.strokeStyle = '#141414';
+        ctx.lineWidth = 2.5;
+        ctx.stroke(p);
+        ctx.fillStyle = pinkGrad;
+        ctx.fill(p);
+      });
+
+      [
+        { cx: 74, cy: 41 },
+        { cx: 188, cy: 56 }
+      ].forEach(dot => {
+        ctx.beginPath();
+        ctx.arc(dot.cx, dot.cy, 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(dot.cx, dot.cy, 4.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#141414';
+        ctx.fill();
+      });
+
+      ctx.restore();
     }
-  }
 
-  if (typeof showToast === 'function') {
-    showToast(`Berhasil mengunduh ${totalFiles} file PNG Attendance Record berdasarkan profesi.`, 'success');
-  }
-}
+    function drawTemplateEditorialIllustration(ctx, x, y, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
 
-/**
- * Menggambar satu halaman Canvas Attendance Record dengan Header Nama Profesi.
- */
-function renderAttendanceProfessionCanvasPng(meta) {
-  const width = 1240;
-  const headerHeight = 290;
-  const profBannerHeight = 68;
-  const tableHeaderHeight = 52;
-  const rowHeight = 42;
-  const footerHeight = 76;
-  const rowsCount = Math.max(meta.rows.length, 1);
-
-  const height =
-    headerHeight +
-    profBannerHeight +
-    tableHeaderHeight +
-    rowsCount * rowHeight +
-    footerHeight;
-
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-
-  // 1. Latar Krem Hangat sesuai Template Attendance
-  ctx.fillStyle = '#FCF9F2';
-  ctx.fillRect(0, 0, width, height);
-
-  // Bingkai Luar
-  ctx.strokeStyle = '#1E1E1E';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(24, 24, width - 48, height - 48);
-
-  // 2. Logo ROS (Gaya Retro 3D Holmes) di Kiri Atas
-  drawRosHolmesLogoOnCanvas(ctx, 56, 56);
-
-  // 3. Judul "attendance record"
-  ctx.fillStyle = '#1E1E1E';
-  ctx.font = '800 54px "Plus Jakarta Sans", Arial, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText('attendance record', 56, 178);
-
-  // 4. Kotak Metadata Kuning Emas (#F7C363)
-  const boxX = 56;
-  const boxY = 198;
-  const boxW = 760;
-  const boxH = 74;
-  ctx.fillStyle = '#F7C363';
-  ctx.fillRect(boxX, boxY, boxW, boxH);
-  ctx.strokeStyle = '#1E1E1E';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(boxX, boxY, boxW, boxH);
-
-  ctx.fillStyle = '#1E1E1E';
-  ctx.font = '700 18px "Plus Jakarta Sans", Arial, sans-serif';
-  ctx.fillText(`EVENT   : ${meta.eventName}`, boxX + 20, boxY + 30);
-  ctx.fillText(`DATE    : ${meta.eventDate}   |   VENUE: ${meta.eventLocation}`, boxX + 20, boxY + 56);
-
-  // Kotak Ringkasan Kanan Atas (Halaman & Jumlah)
-  const infoX = width - 356;
-  const infoY = 198;
-  const infoW = 300;
-  const infoH = 74;
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(infoX, infoY, infoW, infoH);
-  ctx.strokeStyle = '#1E1E1E';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(infoX, infoY, infoW, infoH);
-
-  ctx.fillStyle = '#1E1E1E';
-  ctx.font = '800 16px "Plus Jakarta Sans", Arial, sans-serif';
-  ctx.fillText(`TOTAL : ${meta.totalInProfession} Peserta`, infoX + 18, infoY + 30);
-  ctx.fillText(`HAL   : ${meta.page} / ${meta.totalPages}`, infoX + 18, infoY + 56);
-
-  // 5. HEADER KHUSUS NAMA PROFESI
-  const bannerY = headerHeight;
-  ctx.fillStyle = '#232b20';
-  ctx.fillRect(56, bannerY, width - 112, profBannerHeight - 10);
-
-  ctx.fillStyle = '#F09b49';
-  ctx.font = '800 28px "Plus Jakarta Sans", Arial, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText(`PROFESI : ${String(meta.profession).toUpperCase()}`, 80, bannerY + 39);
-
-  ctx.fillStyle = '#e2d6c6';
-  ctx.font = '700 16px "JetBrains Mono", monospace';
-  ctx.textAlign = 'right';
-  ctx.fillText(`${meta.rows.length} baris ditampilkan`, width - 80, bannerY + 36);
-
-  // 6. Header Tabel
-  const tableX = 56;
-  const tableW = width - 112;
-  const colNo = 68;
-  const colName = 400;
-  const colPhone = 190;
-  const colDatang = 235;
-  const colPulang = tableW - (colNo + colName + colPhone + colDatang);
-
-  const thY = bannerY + profBannerHeight;
-  ctx.fillStyle = '#F7C363';
-  ctx.fillRect(tableX, thY, tableW, tableHeaderHeight);
-  ctx.strokeStyle = '#1E1E1E';
-  ctx.lineWidth = 2.5;
-  ctx.strokeRect(tableX, thY, tableW, tableHeaderHeight);
-
-  ctx.fillStyle = '#1E1E1E';
-  ctx.font = '800 16px "Plus Jakarta Sans", Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('NO', tableX + colNo / 2, thY + 32);
-  ctx.textAlign = 'left';
-  ctx.fillText('NAMA LENGKAP', tableX + colNo + 14, thY + 32);
-  ctx.textAlign = 'center';
-  ctx.fillText('NO HP', tableX + colNo + colName + colPhone / 2, thY + 32);
-  ctx.fillText('ABSEN DATANG', tableX + colNo + colName + colPhone + colDatang / 2, thY + 32);
-  ctx.fillText('ABSEN PULANG', tableX + colNo + colName + colPhone + colDatang + colPulang / 2, thY + 32);
-
-  // 7. Baris Data Peserta
-  let curY = thY + tableHeaderHeight;
-  meta.rows.forEach((p, idx) => {
-    const isEven = idx % 2 === 0;
-    ctx.fillStyle = isEven ? '#FFFFFF' : '#F4EFE4';
-    ctx.fillRect(tableX, curY, tableW, rowHeight);
-
-    ctx.strokeStyle = '#1E1E1E';
-    ctx.lineWidth = 1.2;
-    ctx.strokeRect(tableX, curY, tableW, rowHeight);
-
-    // Garis vertikal pemisah kolom
-    let xLine = tableX + colNo;
-    [colName, colPhone, colDatang].forEach((cw) => {
+      ctx.fillStyle = '#1E1E1E';
       ctx.beginPath();
-      ctx.moveTo(xLine, curY);
-      ctx.lineTo(xLine, curY + rowHeight);
+      ctx.moveTo(95, 22);
+      ctx.bezierCurveTo(72, 12, 52, 26, 54, 48);
+      ctx.bezierCurveTo(34, 52, 26, 72, 36, 90);
+      ctx.bezierCurveTo(18, 98, 12, 122, 24, 140);
+      ctx.bezierCurveTo(10, 152, 14, 178, 34, 184);
+      ctx.bezierCurveTo(48, 192, 68, 182, 74, 165);
+      ctx.bezierCurveTo(96, 158, 114, 134, 112, 108);
+      ctx.bezierCurveTo(132, 96, 136, 68, 122, 50);
+      ctx.bezierCurveTo(126, 32, 112, 18, 95, 22);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = '#DFD7C8';
+      ctx.strokeStyle = '#1E1E1E';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(58, 132);
+      ctx.bezierCurveTo(44, 155, 42, 205, 52, 248);
+      ctx.lineTo(196, 248);
+      ctx.bezierCurveTo(216, 232, 248, 210, 246, 174);
+      ctx.bezierCurveTo(244, 144, 215, 132, 188, 136);
+      ctx.bezierCurveTo(155, 114, 92, 112, 58, 132);
+      ctx.closePath();
+      ctx.fill();
       ctx.stroke();
-      xLine += cw;
-    });
-    ctx.beginPath();
-    ctx.moveTo(tableX + colNo + colName + colPhone + colDatang, curY);
-    ctx.lineTo(tableX + colNo + colName + colPhone + colDatang, curY + rowHeight);
-    ctx.stroke();
 
-    // Nomor urut
-    ctx.fillStyle = '#1E1E1E';
-    ctx.font = '700 14px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.fillText(String(meta.startNumber + idx), tableX + colNo / 2, curY + 26);
+      ctx.fillStyle = '#EAE3D5';
+      ctx.beginPath();
+      ctx.ellipse(96, 64, 18, 22, -0.15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
 
-    // Nama lengkap
-    ctx.textAlign = 'left';
-    ctx.font = '700 15px "Plus Jakarta Sans", Arial, sans-serif';
-    const displayName = String(p.name || '-').slice(0, 38);
-    ctx.fillText(displayName, tableX + colNo + 14, curY + 26);
+      ctx.fillStyle = '#1E1E1E';
+      ctx.beginPath();
+      ctx.arc(91, 58, 2.2, 0, Math.PI * 2);
+      ctx.arc(103, 56, 2.2, 0, Math.PI * 2);
+      ctx.fill();
 
-    // No HP
-    ctx.textAlign = 'center';
-    ctx.font = '600 14px "JetBrains Mono", monospace';
-    ctx.fillText(String(p.phone || '-'), tableX + colNo + colName + colPhone / 2, curY + 26);
+      ctx.beginPath();
+      ctx.moveTo(96, 59);
+      ctx.lineTo(94, 66);
+      ctx.lineTo(99, 66);
+      ctx.stroke();
 
-    // Checklist + Timestamp Absen Datang
-    const datangText = p.datangAt ? `☑ ${String(p.datangAt).replace(' WIB', '')}` : '☐';
-    ctx.fillStyle = p.datangAt ? '#057C3C' : '#94A3B8';
-    ctx.font = p.datangAt
-      ? '700 13px "JetBrains Mono", monospace'
-      : '700 18px Arial, sans-serif';
-    ctx.fillText(datangText, tableX + colNo + colName + colPhone + colDatang / 2, curY + 26);
+      ctx.beginPath();
+      ctx.arc(98, 69, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
 
-    // Checklist + Timestamp Absen Pulang
-    const pulangText = p.pulangAt ? `☑ ${String(p.pulangAt).replace(' WIB', '')}` : '☐';
-    ctx.fillStyle = p.pulangAt ? '#0369A1' : '#94A3B8';
-    ctx.font = p.pulangAt
-      ? '700 13px "JetBrains Mono", monospace'
-      : '700 18px Arial, sans-serif';
-    ctx.fillText(pulangText, tableX + colNo + colName + colPhone + colDatang + colPulang / 2, curY + 26);
+      const sheets = [
+        { dx: 12, dy: -10, fill: '#F5F0E6' },
+        { dx: 6, dy: -5, fill: '#FAF7F0' },
+        { dx: 0, dy: 0, fill: '#FFFFFF' }
+      ];
+      sheets.forEach(s => {
+        ctx.fillStyle = s.fill;
+        ctx.beginPath();
+        ctx.moveTo(118 + s.dx, 66 + s.dy);
+        ctx.lineTo(206 + s.dx, 46 + s.dy);
+        ctx.lineTo(222 + s.dx, 176 + s.dy);
+        ctx.lineTo(132 + s.dx, 198 + s.dy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
 
-    curY += rowHeight;
-  });
+      ctx.strokeStyle = '#78716C';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(136, 86);
+      ctx.lineTo(188, 74);
+      ctx.moveTo(139, 102);
+      ctx.lineTo(192, 90);
+      ctx.moveTo(142, 118);
+      ctx.lineTo(176, 110);
+      ctx.stroke();
 
-  // 8. Footer Timestamp Download
-  ctx.fillStyle = '#475569';
-  ctx.font = '600 14px "JetBrains Mono", monospace';
-  ctx.textAlign = 'left';
-  ctx.fillText(`Downloaded: ${meta.downloadTimestamp}`, 56, height - 38);
+      ctx.fillStyle = '#EAE3D5';
+      ctx.strokeStyle = '#1E1E1E';
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(134, 186);
+      ctx.bezierCurveTo(164, 176, 196, 162, 224, 152);
+      ctx.bezierCurveTo(234, 150, 238, 160, 228, 166);
+      ctx.lineTo(202, 178);
+      ctx.lineTo(234, 172);
+      ctx.bezierCurveTo(242, 172, 242, 182, 232, 185);
+      ctx.lineTo(202, 194);
+      ctx.lineTo(228, 192);
+      ctx.bezierCurveTo(236, 194, 234, 203, 224, 204);
+      ctx.bezierCurveTo(192, 212, 156, 218, 128, 214);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
 
-  ctx.textAlign = 'right';
-  ctx.fillText('ROS Team — Attendance Record System', width - 56, height - 38);
+      ctx.restore();
+    }
 
-  return canvas.toDataURL('image/png');
-}
+    function drawChecklistWithTimestamp(ctx, x, y, width, height, timestampStr, isChecked) {
+      const boxSize = 20;
+      const boxX = x + 14;
+      const boxY = y + Math.floor((height - boxSize) / 2);
 
-/**
- * Menggambar Logo ROS gaya tipografi 3D di Canvas.
- */
-function drawRosHolmesLogoOnCanvas(ctx, x, y) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.font = '900 54px "Plus Jakarta Sans", Arial, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
+      ctx.save();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = '#1E1E1E';
+      ctx.fillStyle = isChecked ? '#F7C363' : '#FFFFFF';
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(boxX, boxY, boxSize, boxSize, 4);
+      } else {
+        ctx.rect(boxX, boxY, boxSize, boxSize);
+      }
+      ctx.fill();
+      ctx.stroke();
 
-  // Ekstrusi 3D hitam
-  ctx.fillStyle = '#141414';
-  ctx.fillText('ROS', 5, 5);
-  ctx.fillText('ROS', 3, 3);
+      if (isChecked) {
+        ctx.strokeStyle = '#1E1E1E';
+        ctx.lineWidth = 2.8;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(boxX + 4.5, boxY + 10.5);
+        ctx.lineTo(boxX + 8.5, boxY + 14.5);
+        ctx.lineTo(boxX + 15.5, boxY + 5.5);
+        ctx.stroke();
 
-  // Garis tepi putih
-  ctx.lineWidth = 8;
-  ctx.strokeStyle = '#FFFFFF';
-  ctx.strokeText('ROS', 0, 0);
+        ctx.fillStyle = '#1E1E1E';
+        ctx.font = '700 12.5px "JetBrains Mono", monospace';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(timestampStr), boxX + boxSize + 10, y + height / 2 + 1, width - (boxSize + 32));
+      } else {
+        ctx.fillStyle = '#9CA3AF';
+        ctx.font = '600 12px "Plus Jakarta Sans", sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Belum', boxX + boxSize + 10, y + height / 2 + 1);
+      }
+      ctx.restore();
+    }
 
-  // Isi magenta-pink
-  ctx.fillStyle = '#F24478';
-  ctx.fillText('ROS', 0, 0);
-  ctx.restore();
-}
+    function fitCanvasText(ctx, text, maxWidth) {
+      const str = String(text ?? '');
+      if (ctx.measureText(str).width <= maxWidth) return str;
+      let truncated = str;
+      while (truncated.length > 1 && ctx.measureText(truncated + '…').width > maxWidth) {
+        truncated = truncated.slice(0, -1);
+      }
+      return truncated + '…';
+    }
 
-/**
- * Memicu unduhan file PNG di browser.
- */
-function triggerPngDownload(dataUrl, fileName) {
-  const link = document.createElement('a');
-  link.href = dataUrl;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-}
+    async function exportAttendanceRecordPng() {
+      const evt = appState.activeEvent;
+      if (!evt) {
+        showToast('Tidak ada event aktif untuk diunduh sebagai PNG.', 'warning');
+        return;
+      }
+
+      try {
+        if (document.fonts && document.fonts.ready) {
+          await document.fonts.ready;
+        }
+
+        const participants = appState.participants || [];
+        const minDisplayRows = Math.max(participants.length, 6);
+        const scale = 2;
+        const canvasWidth = 1240;
+        const marginX = 52;
+        const tableWidth = canvasWidth - marginX * 2;
+        const headerAreaHeight = 355;
+        const tableHeaderHeight = 52;
+        const rowHeight = 50;
+        const footerAreaHeight = 76;
+        const canvasHeight = headerAreaHeight + tableHeaderHeight + (minDisplayRows * rowHeight) + footerAreaHeight;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = canvasWidth * scale;
+        canvas.height = canvasHeight * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(scale, scale);
+
+        ctx.fillStyle = '#FCF9F2';
+        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+
+        drawRosLogoOnCanvas(ctx, marginX, 36, 0.31);
+
+        ctx.fillStyle = '#1E1E1E';
+        ctx.font = '800 11px "Plus Jakarta Sans", sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('ROS TEAM', marginX + 128, 55);
+
+        ctx.fillStyle = '#1E1E1E';
+        ctx.font = '800 62px "Plus Jakarta Sans", sans-serif';
+        ctx.textBaseline = 'top';
+        ctx.fillText('attendance', marginX, 88);
+        ctx.fillText('record', marginX, 148);
+
+        const metaTop = 232;
+        const metaLabelW = 118;
+        const metaValW = 490;
+        const metaRowH = 44;
+
+        const metaRows = [
+          { label: 'EVENT', value: `${evt.name} • ${evt.location}` },
+          { label: 'DATE', value: evt.date }
+        ];
+
+        metaRows.forEach((m, idx) => {
+          const ry = metaTop + idx * metaRowH;
+          ctx.fillStyle = '#F7C363';
+          ctx.fillRect(marginX, ry, metaLabelW, metaRowH);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(marginX + metaLabelW, ry, metaValW, metaRowH);
+
+          ctx.strokeStyle = '#1E1E1E';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(marginX, ry, metaLabelW, metaRowH);
+          ctx.strokeRect(marginX + metaLabelW, ry, metaValW, metaRowH);
+
+          ctx.fillStyle = '#1E1E1E';
+          ctx.font = '800 14px "Plus Jakarta Sans", sans-serif';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(m.label, marginX + 16, ry + metaRowH / 2);
+
+          ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
+          ctx.fillText(fitCanvasText(ctx, m.value, metaValW - 28), marginX + metaLabelW + 16, ry + metaRowH / 2);
+        });
+
+        drawTemplateEditorialIllustration(ctx, canvasWidth - marginX - 315, 48, 1.22);
+
+        const tableTop = headerAreaHeight;
+        const cols = [
+          { label: 'NO', width: 64, align: 'center' },
+          { label: 'NAMA LENGKAP', width: 312, align: 'left' },
+          { label: 'PROFESI', width: 256, align: 'left' },
+          { label: 'ABSEN DATANG (CHECKLIST & WAKTU)', width: 252, align: 'left' },
+          { label: 'ABSEN PULANG (CHECKLIST & WAKTU)', width: 252, align: 'left' }
+        ];
+
+        let curX = marginX;
+        cols.forEach(col => {
+          ctx.fillStyle = '#F7C363';
+          ctx.fillRect(curX, tableTop, col.width, tableHeaderHeight);
+          ctx.strokeStyle = '#1E1E1E';
+          ctx.lineWidth = 2.5;
+          ctx.strokeRect(curX, tableTop, col.width, tableHeaderHeight);
+
+          ctx.fillStyle = '#1E1E1E';
+          ctx.font = '800 11.5px "Plus Jakarta Sans", sans-serif';
+          ctx.textBaseline = 'middle';
+          if (col.align === 'center') {
+            ctx.textAlign = 'center';
+            ctx.fillText(col.label, curX + col.width / 2, tableTop + tableHeaderHeight / 2);
+            ctx.textAlign = 'left';
+          } else {
+            ctx.fillText(col.label, curX + 14, tableTop + tableHeaderHeight / 2);
+          }
+          curX += col.width;
+        });
+
+        for (let i = 0; i < minDisplayRows; i++) {
+          const ry = tableTop + tableHeaderHeight + i * rowHeight;
+          const p = participants[i] || null;
+          const rowBg = i % 2 === 0 ? '#FFFFFF' : '#FAF6EE';
+
+          let cellX = marginX;
+          cols.forEach((col, cIdx) => {
+            ctx.fillStyle = rowBg;
+            ctx.fillRect(cellX, ry, col.width, rowHeight);
+            ctx.strokeStyle = '#1E1E1E';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(cellX, ry, col.width, rowHeight);
+
+            if (p) {
+              ctx.textBaseline = 'middle';
+              if (cIdx === 0) {
+                ctx.fillStyle = '#1E1E1E';
+                ctx.font = '800 13px "JetBrains Mono", monospace';
+                ctx.textAlign = 'center';
+                ctx.fillText(String(i + 1), cellX + col.width / 2, ry + rowHeight / 2);
+                ctx.textAlign = 'left';
+              } else if (cIdx === 1) {
+                ctx.fillStyle = '#1E1E1E';
+                ctx.font = '800 13.5px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText(fitCanvasText(ctx, p.name, col.width - 26), cellX + 14, ry + rowHeight / 2);
+              } else if (cIdx === 2) {
+                ctx.fillStyle = '#1E1E1E';
+                ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
+                ctx.fillText(fitCanvasText(ctx, p.profession || '-', col.width - 26), cellX + 14, ry + rowHeight / 2);
+              } else if (cIdx === 3) {
+                drawChecklistWithTimestamp(ctx, cellX, ry, col.width, rowHeight, p.datangAt, Boolean(p.datangAt));
+              } else if (cIdx === 4) {
+                drawChecklistWithTimestamp(ctx, cellX, ry, col.width, rowHeight, p.pulangAt, Boolean(p.pulangAt));
+              }
+            }
+            cellX += col.width;
+          });
+        }
+
+        ctx.strokeStyle = '#1E1E1E';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(marginX, tableTop, tableWidth, tableHeaderHeight + minDisplayRows * rowHeight);
+
+        const footerY = tableTop + tableHeaderHeight + minDisplayRows * rowHeight + 36;
+        const datangTotal = participants.filter(item => Boolean(item.datangAt)).length;
+        const pulangTotal = participants.filter(item => Boolean(item.pulangAt)).length;
+        const downloadTs = formatTimestampWIB(new Date());
+
+        ctx.fillStyle = '#1E1E1E';
+        ctx.font = '700 12.5px "Plus Jakarta Sans", sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(
+          `Total Peserta: ${participants.length}  •  Hadir Datang: ${datangTotal}  •  Hadir Pulang: ${pulangTotal}`,
+          marginX,
+          footerY
+        );
+
+        ctx.font = '800 12.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(`Downloaded: ${downloadTs}`, canvasWidth - marginX, footerY);
+        ctx.textAlign = 'left';
+
+        const safeName = `${evt.name}_${evt.date}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+        const link = document.createElement('a');
+        link.download = `Attendance_Record_${safeName}.png`;
+        link.href = canvas.toDataURL('image/png');
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        showToast('Gambar PNG Attendance Record berhasil diunduh.', 'success');
+      } catch (err) {
+        showToast(err.message || 'Gagal membuat PNG Attendance Record.', 'error');
+      }
+    }
+
+    // =========================================================================
+    // LOGIKA PORTAL PESERTA MANDIRI (SCAN QR CODE & BARCODE HT)
+    // =========================================================================
+    function renderPesertaProfessionGrid(selectedProf) {
+      const grid = document.getElementById('peserta-profession-grid');
+      if (!grid) return;
+
+      grid.innerHTML = PROFESSIONS_LIST.map(prof => {
+        const isSelected = selectedProf === prof;
+        const svgHtml = PROFESSION_ILLUSTRATIONS[prof] || '';
+        return `
+          <div class="p-3 rounded-2xl border text-center transition ${
+            isSelected
+              ? 'bg-[#232b20] text-[#F09b49] border-[#232b20] shadow-md ring-2 ring-[#F09b49]'
+              : 'bg-white text-slate-600 border-[#232b20]/15 opacity-60'
+          }">
+            <div class="mb-1.5">${svgHtml}</div>
+            <span class="block text-[11px] font-extrabold leading-tight">${escapeHtml(prof)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function syncPesertaHtColorSelects(colorVal) {
+      const sel1 = document.getElementById('peserta-ht-color-select');
+      const sel2 = document.getElementById('peserta-ht-only-color-select');
+      if (sel1 && sel1.value !== colorVal) sel1.value = colorVal;
+      if (sel2 && sel2.value !== colorVal) sel2.value = colorVal;
+    }
+
+    function toggleExclusiveHtCheckbox(checkedId) {
+      const ids = ['chk-ht-yes', 'chk-ht-only', 'chk-ht-no'];
+      const targetEl = document.getElementById(checkedId);
+      const isNowChecked = Boolean(targetEl && targetEl.checked);
+
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && id !== checkedId) {
+          el.checked = false;
+        }
+      });
+
+      const needsBarcode = isNowChecked && (checkedId === 'chk-ht-yes' || checkedId === 'chk-ht-only');
+      const barcodeSection = document.getElementById('peserta-ht-barcode-section');
+      if (barcodeSection) {
+        barcodeSection.classList.toggle('hidden', !needsBarcode);
+      }
+
+      if (!needsBarcode) {
+        stopPesertaHtBarcodeScanner();
+      }
+    }
+
+    function handlePesertaHtBarcodeInput(rawValue) {
+      const statusEl = document.getElementById('peserta-ht-barcode-status');
+      const inputEl = document.getElementById('peserta-ht-barcode-input');
+      const cleaned = String(rawValue || '').trim();
+
+      if (!cleaned) {
+        appState.pesertaContext.scannedHtNumber = '';
+        if (statusEl) {
+          statusEl.textContent = '';
+          statusEl.classList.add('hidden');
+        }
+        return;
+      }
+
+      const matched = findHtInDatabase(cleaned);
+      if (!matched) {
+        appState.pesertaContext.scannedHtNumber = '';
+        if (statusEl) {
+          statusEl.textContent = `Kode "${cleaned}" tidak valid.`;
+          statusEl.className = 'text-[11px] font-bold text-rose-400';
+        }
+        return;
+      }
+
+      const isPulang = appState.pesertaContext.attendanceType === 'PULANG';
+      const selectedPartId = document.getElementById('peserta-select-name')?.value;
+      const currentParticipant = (appState.participants || []).find(item => item.id === selectedPartId);
+
+      if (!isPulang) {
+        const conflict = (appState.participants || []).find(
+          other => other.id !== selectedPartId &&
+                   other.htStatus === 'Dipinjam' &&
+                   String(other.htNumber || '').toUpperCase() === matched.htNumber.toUpperCase()
+        );
+        if (conflict) {
+          appState.pesertaContext.scannedHtNumber = '';
+          if (statusEl) {
+            statusEl.textContent = `HT ${matched.htNumber} sedang dipegang oleh ${conflict.name}!`;
+            statusEl.className = 'text-[11px] font-bold text-rose-400';
+          }
+          return;
+        }
+      } else if (currentParticipant && currentParticipant.htNumber && currentParticipant.htNumber !== '-' &&
+                 currentParticipant.htNumber.toUpperCase() !== matched.htNumber.toUpperCase()) {
+        appState.pesertaContext.scannedHtNumber = '';
+        if (statusEl) {
+          statusEl.textContent = `HT terdaftar saat datang adalah ${currentParticipant.htNumber}.`;
+          statusEl.className = 'text-[11px] font-bold text-rose-400';
+        }
+        return;
+      }
+
+      appState.pesertaContext.scannedHtNumber = matched.htNumber;
+      if (inputEl && inputEl.value.trim().toUpperCase() !== matched.htNumber.toUpperCase()) {
+        inputEl.value = matched.htNumber;
+      }
+      if (matched.color) {
+        syncPesertaHtColorSelects(matched.color);
+      }
+
+      if (statusEl) {
+        statusEl.textContent = `Terverifikasi: ${matched.htNumber}${matched.color ? ' (' + matched.color + ')' : ''}`;
+        statusEl.className = 'text-[11px] font-extrabold text-emerald-400';
+      }
+    }
+
+    async function togglePesertaHtBarcodeScanner() {
+      if (appState.pesertaContext.isScannerRunning) {
+        await stopPesertaHtBarcodeScanner();
+        return;
+      }
+
+      const wrapper = document.getElementById('peserta-ht-scanner-wrapper');
+      const labelEl = document.getElementById('btn-toggle-ht-barcode-label');
+      if (wrapper) wrapper.classList.remove('hidden');
+      if (labelEl) labelEl.textContent = 'Memulai Kamera...';
+
+      try {
+        await stopHtml5QrcodeSafely_(appState.pesertaContext.scannerInstance, 'peserta-ht-qr-reader');
+        appState.pesertaContext.scannerInstance = await startHtml5QrcodeWithFallback_(
+          'peserta-ht-qr-reader',
+          (decodedText) => {
+            const inputEl = document.getElementById('peserta-ht-barcode-input');
+            if (inputEl) inputEl.value = decodedText;
+            handlePesertaHtBarcodeInput(decodedText);
+            if (appState.pesertaContext.scannedHtNumber) {
+              showToast(`Barcode HT ${appState.pesertaContext.scannedHtNumber} terbaca!`, 'success');
+              stopPesertaHtBarcodeScanner();
+            }
+          }
+        );
+
+        appState.pesertaContext.isScannerRunning = true;
+        if (labelEl) labelEl.textContent = 'Kamera Aktif';
+      } catch (err) {
+        appState.pesertaContext.scannerInstance = null;
+        appState.pesertaContext.isScannerRunning = false;
+        if (wrapper) wrapper.classList.add('hidden');
+        if (labelEl) labelEl.textContent = 'Scan Barcode HT';
+        showToast('Kamera langsung diblokir browser. Gunakan tombol "Foto Barcode" atau ketik kode HT.', 'warning');
+      }
+    }
+
+    async function stopPesertaHtBarcodeScanner() {
+      const wrapper = document.getElementById('peserta-ht-scanner-wrapper');
+      const labelEl = document.getElementById('btn-toggle-ht-barcode-label');
+      await stopHtml5QrcodeSafely_(appState.pesertaContext.scannerInstance, 'peserta-ht-qr-reader');
+      appState.pesertaContext.scannerInstance = null;
+      appState.pesertaContext.isScannerRunning = false;
+      if (wrapper) wrapper.classList.add('hidden');
+      if (labelEl) labelEl.textContent = 'Scan Barcode HT';
+    }
+
+    async function handlePesertaHtImageFileScan(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const decodedText = await scanBarcodeFromImageFile_(file, 'peserta-ht-file-reader-tmp');
+        const inputEl = document.getElementById('peserta-ht-barcode-input');
+        if (inputEl) inputEl.value = decodedText;
+        handlePesertaHtBarcodeInput(decodedText);
+        if (appState.pesertaContext.scannedHtNumber) {
+          showToast(`Barcode HT ${appState.pesertaContext.scannedHtNumber} terbaca!`, 'success');
+        }
+      } catch (err) {
+        showToast('Barcode tidak terbaca dari foto. Pastikan kode terlihat jelas atau ketik manual.', 'error');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function populatePesertaNameDropdown() {
+      const selectEl = document.getElementById('peserta-select-name');
+      if (!selectEl) return;
+
+      const isPulang = appState.pesertaContext.attendanceType === 'PULANG';
+      const eligible = (appState.participants || []).filter(p =>
+        isPulang ? !p.pulangAt : !p.datangAt
+      );
+
+      if (!eligible.length) {
+        selectEl.innerHTML = `<option value="">-- Semua peserta telah menyelesaikan sesi ini --</option>`;
+        return;
+      }
+
+      selectEl.innerHTML = `<option value="">-- Pilih Nama Anda --</option>` +
+        eligible.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
+    }
+
+    function handlePesertaNameChange() {
+      const selectEl = document.getElementById('peserta-select-name');
+      const pId = selectEl ? selectEl.value : '';
+      const p = (appState.participants || []).find(item => item.id === pId);
+      const rompiPill = document.getElementById('peserta-rompi-color-pill');
+
+      if (!p) {
+        appState.pesertaContext.selectedProfession = '';
+        renderPesertaProfessionGrid('');
+        if (rompiPill) rompiPill.textContent = 'Warna: -';
+        validatePesertaPhoneLive();
+        return;
+      }
+
+      appState.pesertaContext.selectedProfession = p.profession;
+      renderPesertaProfessionGrid(p.profession);
+
+      const assignedRompi = (p.rompiColor && p.rompiColor !== '-')
+        ? p.rompiColor
+        : getRompiColorByProfession(p.profession);
+      if (rompiPill) rompiPill.textContent = `Warna: ${assignedRompi}`;
+
+      if (appState.pesertaContext.attendanceType === 'PULANG') {
+        if (p.htColor && p.htColor !== '-') {
+          syncPesertaHtColorSelects(p.htColor);
+        }
+        if (p.htNumber && p.htNumber !== '-') {
+          const barcodeInput = document.getElementById('peserta-ht-barcode-input');
+          if (barcodeInput && !barcodeInput.value) {
+            barcodeInput.placeholder = `Pindai HT yang Anda pinjam (${p.htNumber})...`;
+          }
+        }
+      }
+
+      validatePesertaPhoneLive();
+    }
+
+    function validatePesertaPhoneLive() {
+      const phoneInput = document.getElementById('peserta-input-phone');
+      const statusEl = document.getElementById('peserta-phone-status');
+      const selectEl = document.getElementById('peserta-select-name');
+      if (!phoneInput || !statusEl) return;
+
+      const typed = formatPhoneLeadingZero(phoneInput.value);
+      if (!typed) {
+        statusEl.textContent = '';
+        statusEl.classList.add('hidden');
+        return;
+      }
+
+      if (!typed.startsWith('08') || typed.length < 9) {
+        statusEl.textContent = 'Format harus diawali 08 (min. 9 digit).';
+        statusEl.className = 'text-[11px] font-semibold text-amber-700 mt-1';
+        return;
+      }
+
+      const pId = selectEl ? selectEl.value : '';
+      const p = (appState.participants || []).find(item => item.id === pId);
+      if (!p) {
+        statusEl.textContent = 'Pilih nama lengkap terlebih dahulu.';
+        statusEl.className = 'text-[11px] font-semibold text-slate-500 mt-1';
+        return;
+      }
+
+      const reg = formatPhoneLeadingZero(p.phone);
+      if (reg && reg === typed) {
+        statusEl.textContent = 'Nomor HP sesuai.';
+        statusEl.className = 'text-[11px] font-extrabold text-emerald-700 mt-1';
+      } else {
+        statusEl.textContent = 'Nomor HP tidak cocok.';
+        statusEl.className = 'text-[11px] font-semibold text-rose-600 mt-1';
+      }
+    }
+
+    async function enterPesertaPortalView(paramsObj) {
+      document.body.classList.add('peserta-light-mode');
+      document.getElementById('login-view')?.classList.add('hidden');
+      document.getElementById('main-dashboard-view')?.classList.add('hidden');
+      document.getElementById('peserta-portal-view')?.classList.remove('hidden');
+
+      const attType = String(paramsObj.type || 'DATANG').toUpperCase() === 'PULANG' ? 'PULANG' : 'DATANG';
+      appState.pesertaContext.attendanceType = attType;
+      appState.pesertaContext.eventId = paramsObj.eventId || null;
+      appState.pesertaContext.eventName = paramsObj.eventName || null;
+      appState.pesertaContext.eventDate = paramsObj.eventDate || null;
+      appState.pesertaContext.eventLoc = paramsObj.eventLoc || null;
+
+      const isPulang = attType === 'PULANG';
+      document.getElementById('peserta-qr-mode-badge').textContent = isPulang ? 'Pulang' : 'Datang';
+      document.getElementById('peserta-logistics-section-title').textContent = isPulang
+        ? '4. Konfirmasi Pengembalian Logistik'
+        : '4. Konfirmasi Penerimaan Logistik';
+      document.getElementById('lbl-ht-yes').textContent = isPulang
+        ? 'Sudah mengembalikan HT dan Headset'
+        : 'Sudah menerima HT dan Headset';
+      document.getElementById('lbl-ht-only').textContent = isPulang
+        ? 'Sudah mengembalikan HT saja'
+        : 'Hanya menerima HT';
+      document.getElementById('lbl-ht-no').textContent = isPulang
+        ? 'Tidak mendapatkan HT dan Headset'
+        : 'Tidak menerima HT dan Headset';
+      document.getElementById('lbl-rompi-yes').textContent = isPulang
+        ? 'Sudah mengembalikan Rompi'
+        : 'Sudah menerima Rompi';
+      document.getElementById('peserta-ht-barcode-title').textContent = isPulang
+        ? 'Scan Barcode Pengembalian Nomor HT'
+        : 'Scan Barcode Penerimaan Nomor HT';
+      document.getElementById('btn-submit-peserta-portal').innerHTML = `
+        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+        <span>${isPulang ? 'Kirim Registrasi Pulang' : 'Kirim Registrasi Datang'}</span>
+      `;
+
+      if (paramsObj.eventName) {
+        document.getElementById('peserta-event-name').textContent = paramsObj.eventName;
+        document.getElementById('peserta-event-meta').textContent = `${paramsObj.eventDate || '-'} • Venue: ${paramsObj.eventLoc || '-'}`;
+      }
+
+      renderPesertaProfessionGrid('');
+      populateHtDatabaseDatalist();
+      refreshScopedIcons(document.getElementById('peserta-portal-view'));
+
+      try {
+        const state = await BackendAPI.getInitialState(appState.pesertaContext.eventId, null);
+        if (state && state.activeEvent) {
+          appState.activeEvent = state.activeEvent;
+          appState.participants = state.participants || [];
+          document.getElementById('peserta-event-name').textContent = state.activeEvent.name;
+          document.getElementById('peserta-event-meta').textContent = `${state.activeEvent.date} • Venue: ${state.activeEvent.location}`;
+        }
+        populateHtDatabaseDatalist();
+        populatePesertaNameDropdown();
+      } catch (err) {
+        showToast(err.message || 'Gagal memuat daftar peserta event.', 'error');
+      }
+    }
+
+    async function handlePesertaPortalSubmit(e) {
+      e.preventDefault();
+      const feedbackEl = document.getElementById('peserta-portal-feedback');
+      const submitBtn = document.getElementById('btn-submit-peserta-portal');
+
+      const showPortalFeedback = (msg, isSuccess) => {
+        if (!feedbackEl) return;
+        feedbackEl.textContent = msg;
+        feedbackEl.className = isSuccess
+          ? 'p-3.5 rounded-2xl text-xs font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300'
+          : 'p-3.5 rounded-2xl text-xs font-extrabold bg-rose-100 text-rose-900 border border-rose-300';
+        feedbackEl.classList.remove('hidden');
+      };
+
+      const participantId = document.getElementById('peserta-select-name')?.value;
+      const phone = formatPhoneLeadingZero(document.getElementById('peserta-input-phone')?.value);
+      const chkHtYes = document.getElementById('chk-ht-yes')?.checked;
+      const chkHtOnly = document.getElementById('chk-ht-only')?.checked;
+      const chkHtNo = document.getElementById('chk-ht-no')?.checked;
+      const chkRompiYes = document.getElementById('chk-rompi-yes')?.checked;
+
+      if (!participantId) {
+        showPortalFeedback('Silakan pilih nama lengkap Anda terlebih dahulu.', false);
+        return;
+      }
+      if (!phone || !phone.startsWith('08') || phone.length < 9) {
+        showPortalFeedback('Nomor HP verifikasi wajib diawali dengan 08 dan minimal 9 digit.', false);
+        return;
+      }
+      if (!chkHtYes && !chkHtOnly && !chkHtNo) {
+        showPortalFeedback('Wajib mencentang salah satu opsi konfirmasi HT & Headset.', false);
+        return;
+      }
+      if (!chkRompiYes) {
+        showPortalFeedback('Wajib mencentang konfirmasi Rompi sebelum mengirim.', false);
+        return;
+      }
+
+      const htChoice = chkHtYes ? 'YES' : (chkHtOnly ? 'HT_ONLY' : 'NO');
+      const htColor = document.getElementById('peserta-ht-color-select')?.value || 'Hitam';
+      const rawBarcodeInput = document.getElementById('peserta-ht-barcode-input')?.value.trim() || '';
+
+      if (htChoice === 'YES' || htChoice === 'HT_ONLY') {
+        if (!appState.pesertaContext.scannedHtNumber) {
+          handlePesertaHtBarcodeInput(rawBarcodeInput);
+        }
+        if (!appState.pesertaContext.scannedHtNumber) {
+          showPortalFeedback('Wajib memindai barcode nomor HT yang valid dari database HT (#ROS-HT01 – #ROS-HT100).', false);
+          return;
+        }
+      }
+
+      try {
+        if (submitBtn) submitBtn.disabled = true;
+        const targetEvtId = (appState.activeEvent && appState.activeEvent.id) || appState.pesertaContext.eventId;
+
+        const updatedParticipant = await BackendAPI.verifyParticipantPortal(targetEvtId, {
+          participantId,
+          phone,
+          profession: appState.pesertaContext.selectedProfession,
+          attendanceType: appState.pesertaContext.attendanceType,
+          htChoice,
+          htColor,
+          htNumber: appState.pesertaContext.scannedHtNumber || '-',
+          rompiChoice: 'YES'
+        });
+
+        await stopPesertaHtBarcodeScanner();
+        const isPulang = appState.pesertaContext.attendanceType === 'PULANG';
+        const htSummary = (htChoice === 'YES' || htChoice === 'HT_ONLY')
+          ? ` (HT ${appState.pesertaContext.scannedHtNumber})`
+          : '';
+        showPortalFeedback(
+          `Registrasi ${isPulang ? 'Pulang' : 'Datang'} atas nama ${updatedParticipant.name}${htSummary} berhasil dicatat!`,
+          true
+        );
+
+        document.getElementById('peserta-portal-form')?.reset();
+        appState.pesertaContext.selectedProfession = '';
+        appState.pesertaContext.scannedHtNumber = '';
+        document.getElementById('peserta-ht-barcode-section')?.classList.add('hidden');
+        renderPesertaProfessionGrid('');
+        document.getElementById('peserta-rompi-color-pill').textContent = 'Warna: -';
+
+        const freshState = await BackendAPI.getInitialState(targetEvtId, null);
+        if (freshState && freshState.participants) {
+          appState.participants = freshState.participants;
+        }
+        populatePesertaNameDropdown();
+      } catch (err) {
+        showPortalFeedback(err.message || 'Gagal mengirim registrasi.', false);
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    }
+
+    // =========================================================================
+    // PEMBACAAN PARAMETER URL QR (MENDUKUNG GAS SANDBOX IFRAME & BROWSER)
+    // =========================================================================
+    function buildMergedUrlParams() {
+      const merged = {};
+      if (window.__GAS_URL_PARAMS__ && typeof window.__GAS_URL_PARAMS__ === 'object') {
+        Object.assign(merged, window.__GAS_URL_PARAMS__);
+      }
+      try {
+        const searchParams = new URLSearchParams(window.location.search || '');
+        searchParams.forEach((v, k) => {
+          if (!merged[k]) merged[k] = v;
+        });
+      } catch (e) {}
+
+      if (!merged.mode && window.location.hash && window.location.hash.includes('=')) {
+        try {
+          const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+          hashParams.forEach((v, k) => {
+            if (!merged[k]) merged[k] = v;
+          });
+        } catch (e) {}
+      }
+      return merged;
+    }
 
     // =========================================================================
     // INISIALISASI HALAMAN SAAT DOM SIAP
