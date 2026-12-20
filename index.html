@@ -5359,190 +5359,335 @@
       return truncated + '…';
     }
 
-    async function exportAttendanceRecordPng() {
-      const evt = appState.activeEvent;
-      if (!evt) {
-        showToast('Tidak ada event aktif untuk diunduh sebagai PNG.', 'warning');
-        return;
-      }
+   const ATTENDANCE_PNG_PROFESSIONS = [
+  'Dokter',
+  'Perawat',
+  'Bidan',
+  'Apoteker',
+  'Fisioterapis',
+  'Psikolog',
+  'Driver Ambulance',
+  'Henchmen'
+];
 
-      try {
-        if (document.fonts && document.fonts.ready) {
-          await document.fonts.ready;
-        }
+const ATTENDANCE_PNG_PER_PAGE = 50;
 
-        const participants = appState.participants || [];
-        const minDisplayRows = Math.max(participants.length, 6);
-        const scale = 2;
-        const canvasWidth = 1240;
-        const marginX = 52;
-        const tableWidth = canvasWidth - marginX * 2;
-        const headerAreaHeight = 355;
-        const tableHeaderHeight = 52;
-        const rowHeight = 50;
-        const footerAreaHeight = 76;
-        const canvasHeight = headerAreaHeight + tableHeaderHeight + (minDisplayRows * rowHeight) + footerAreaHeight;
+/**
+ * Menghasilkan dan mengunduh file PNG Attendance Record yang dikelompokkan
+ * berdasarkan profesi (maksimal 50 peserta per file PNG).
+ */
+async function exportAttendanceRecordPng() {
+  const evt = (typeof AppState !== 'undefined' && AppState.activeEvent) ? AppState.activeEvent : null;
+  const participants = (typeof AppState !== 'undefined' && Array.isArray(AppState.participants))
+    ? AppState.participants
+    : [];
 
-        const canvas = document.createElement('canvas');
-        canvas.width = canvasWidth * scale;
-        canvas.height = canvasHeight * scale;
-        const ctx = canvas.getContext('2d');
-        ctx.scale(scale, scale);
-
-        ctx.fillStyle = '#FCF9F2';
-        ctx.fillRect(0, 0, canvasWidth, canvasHeight);
-
-        drawRosLogoOnCanvas(ctx, marginX, 36, 0.31);
-
-        ctx.fillStyle = '#1E1E1E';
-        ctx.font = '800 11px "Plus Jakarta Sans", sans-serif';
-        ctx.textBaseline = 'middle';
-        ctx.fillText('ROS TEAM', marginX + 128, 55);
-
-        ctx.fillStyle = '#1E1E1E';
-        ctx.font = '800 62px "Plus Jakarta Sans", sans-serif';
-        ctx.textBaseline = 'top';
-        ctx.fillText('attendance', marginX, 88);
-        ctx.fillText('record', marginX, 148);
-
-        const metaTop = 232;
-        const metaLabelW = 118;
-        const metaValW = 490;
-        const metaRowH = 44;
-
-        const metaRows = [
-          { label: 'EVENT', value: `${evt.name} • ${evt.location}` },
-          { label: 'DATE', value: evt.date }
-        ];
-
-        metaRows.forEach((m, idx) => {
-          const ry = metaTop + idx * metaRowH;
-          ctx.fillStyle = '#F7C363';
-          ctx.fillRect(marginX, ry, metaLabelW, metaRowH);
-          ctx.fillStyle = '#FFFFFF';
-          ctx.fillRect(marginX + metaLabelW, ry, metaValW, metaRowH);
-
-          ctx.strokeStyle = '#1E1E1E';
-          ctx.lineWidth = 2.5;
-          ctx.strokeRect(marginX, ry, metaLabelW, metaRowH);
-          ctx.strokeRect(marginX + metaLabelW, ry, metaValW, metaRowH);
-
-          ctx.fillStyle = '#1E1E1E';
-          ctx.font = '800 14px "Plus Jakarta Sans", sans-serif';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(m.label, marginX + 16, ry + metaRowH / 2);
-
-          ctx.font = '700 14px "Plus Jakarta Sans", sans-serif';
-          ctx.fillText(fitCanvasText(ctx, m.value, metaValW - 28), marginX + metaLabelW + 16, ry + metaRowH / 2);
-        });
-
-        drawTemplateEditorialIllustration(ctx, canvasWidth - marginX - 315, 48, 1.22);
-
-        const tableTop = headerAreaHeight;
-        const cols = [
-          { label: 'NO', width: 64, align: 'center' },
-          { label: 'NAMA LENGKAP', width: 312, align: 'left' },
-          { label: 'PROFESI', width: 256, align: 'left' },
-          { label: 'ABSEN DATANG (CHECKLIST & WAKTU)', width: 252, align: 'left' },
-          { label: 'ABSEN PULANG (CHECKLIST & WAKTU)', width: 252, align: 'left' }
-        ];
-
-        let curX = marginX;
-        cols.forEach(col => {
-          ctx.fillStyle = '#F7C363';
-          ctx.fillRect(curX, tableTop, col.width, tableHeaderHeight);
-          ctx.strokeStyle = '#1E1E1E';
-          ctx.lineWidth = 2.5;
-          ctx.strokeRect(curX, tableTop, col.width, tableHeaderHeight);
-
-          ctx.fillStyle = '#1E1E1E';
-          ctx.font = '800 11.5px "Plus Jakarta Sans", sans-serif';
-          ctx.textBaseline = 'middle';
-          if (col.align === 'center') {
-            ctx.textAlign = 'center';
-            ctx.fillText(col.label, curX + col.width / 2, tableTop + tableHeaderHeight / 2);
-            ctx.textAlign = 'left';
-          } else {
-            ctx.fillText(col.label, curX + 14, tableTop + tableHeaderHeight / 2);
-          }
-          curX += col.width;
-        });
-
-        for (let i = 0; i < minDisplayRows; i++) {
-          const ry = tableTop + tableHeaderHeight + i * rowHeight;
-          const p = participants[i] || null;
-          const rowBg = i % 2 === 0 ? '#FFFFFF' : '#FAF6EE';
-
-          let cellX = marginX;
-          cols.forEach((col, cIdx) => {
-            ctx.fillStyle = rowBg;
-            ctx.fillRect(cellX, ry, col.width, rowHeight);
-            ctx.strokeStyle = '#1E1E1E';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(cellX, ry, col.width, rowHeight);
-
-            if (p) {
-              ctx.textBaseline = 'middle';
-              if (cIdx === 0) {
-                ctx.fillStyle = '#1E1E1E';
-                ctx.font = '800 13px "JetBrains Mono", monospace';
-                ctx.textAlign = 'center';
-                ctx.fillText(String(i + 1), cellX + col.width / 2, ry + rowHeight / 2);
-                ctx.textAlign = 'left';
-              } else if (cIdx === 1) {
-                ctx.fillStyle = '#1E1E1E';
-                ctx.font = '800 13.5px "Plus Jakarta Sans", sans-serif';
-                ctx.fillText(fitCanvasText(ctx, p.name, col.width - 26), cellX + 14, ry + rowHeight / 2);
-              } else if (cIdx === 2) {
-                ctx.fillStyle = '#1E1E1E';
-                ctx.font = '700 13px "Plus Jakarta Sans", sans-serif';
-                ctx.fillText(fitCanvasText(ctx, p.profession || '-', col.width - 26), cellX + 14, ry + rowHeight / 2);
-              } else if (cIdx === 3) {
-                drawChecklistWithTimestamp(ctx, cellX, ry, col.width, rowHeight, p.datangAt, Boolean(p.datangAt));
-              } else if (cIdx === 4) {
-                drawChecklistWithTimestamp(ctx, cellX, ry, col.width, rowHeight, p.pulangAt, Boolean(p.pulangAt));
-              }
-            }
-            cellX += col.width;
-          });
-        }
-
-        ctx.strokeStyle = '#1E1E1E';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(marginX, tableTop, tableWidth, tableHeaderHeight + minDisplayRows * rowHeight);
-
-        const footerY = tableTop + tableHeaderHeight + minDisplayRows * rowHeight + 36;
-        const datangTotal = participants.filter(item => Boolean(item.datangAt)).length;
-        const pulangTotal = participants.filter(item => Boolean(item.pulangAt)).length;
-        const downloadTs = formatTimestampWIB(new Date());
-
-        ctx.fillStyle = '#1E1E1E';
-        ctx.font = '700 12.5px "Plus Jakarta Sans", sans-serif';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(
-          `Total Peserta: ${participants.length}  •  Hadir Datang: ${datangTotal}  •  Hadir Pulang: ${pulangTotal}`,
-          marginX,
-          footerY
-        );
-
-        ctx.font = '800 12.5px "JetBrains Mono", monospace';
-        ctx.textAlign = 'right';
-        ctx.fillText(`Downloaded: ${downloadTs}`, canvasWidth - marginX, footerY);
-        ctx.textAlign = 'left';
-
-        const safeName = `${evt.name}_${evt.date}`.replace(/[^a-zA-Z0-9_-]/g, '_');
-        const link = document.createElement('a');
-        link.download = `Attendance_Record_${safeName}.png`;
-        link.href = canvas.toDataURL('image/png');
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-
-        showToast('Gambar PNG Attendance Record berhasil diunduh.', 'success');
-      } catch (err) {
-        showToast(err.message || 'Gagal membuat PNG Attendance Record.', 'error');
-      }
+  if (!evt) {
+    if (typeof showToast === 'function') {
+      showToast('Pilih atau aktifkan event terlebih dahulu.', 'error');
     }
+    return;
+  }
+
+  if (!participants.length) {
+    if (typeof showToast === 'function') {
+      showToast('Belum ada data peserta untuk diunduh sebagai PNG.', 'error');
+    }
+    return;
+  }
+
+  // Kelompokkan peserta per profesi sesuai urutan baku
+  const grouped = {};
+  ATTENDANCE_PNG_PROFESSIONS.forEach((prof) => {
+    grouped[prof] = [];
+  });
+
+  participants.forEach((p) => {
+    const rawProf = String(p.profession || '').trim();
+    const matchedProf = ATTENDANCE_PNG_PROFESSIONS.find(
+      (item) => item.toLowerCase() === rawProf.toLowerCase()
+    ) || 'Henchmen';
+    grouped[matchedProf].push(p);
+  });
+
+  // Format timestamp download saat tombol diklik
+  const now = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const downloadTs = `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}, ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} WIB`;
+
+  const safeEventName = String(evt.name || 'Event').replace(/[^a-zA-Z0-9_-]+/g, '_');
+  let totalFiles = 0;
+
+  // Iterasi tiap profesi -> buat 1 atau lebih PNG (50 peserta per halaman)
+  for (const profName of ATTENDANCE_PNG_PROFESSIONS) {
+    const profList = grouped[profName] || [];
+    if (!profList.length) continue;
+
+    // Urutkan nama peserta secara alfabetis
+    profList.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id'));
+
+    const totalPages = Math.ceil(profList.length / ATTENDANCE_PNG_PER_PAGE);
+
+    for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
+      const start = pageIdx * ATTENDANCE_PNG_PER_PAGE;
+      const chunk = profList.slice(start, start + ATTENDANCE_PNG_PER_PAGE);
+
+      const dataUrl = renderAttendanceProfessionCanvasPng({
+        eventName: evt.name || '-',
+        eventDate: evt.date || '-',
+        eventLocation: evt.location || '-',
+        profession: profName,
+        totalInProfession: profList.length,
+        page: pageIdx + 1,
+        totalPages: totalPages,
+        startNumber: start + 1,
+        rows: chunk,
+        downloadTimestamp: downloadTs
+      });
+
+      const safeProf = profName.replace(/[^a-zA-Z0-9_-]+/g, '_');
+      const pageSuffix = totalPages > 1 ? `_Hal${pageIdx + 1}` : '';
+      const fileName = `Attendance_${safeEventName}_${safeProf}${pageSuffix}.png`;
+
+      triggerPngDownload(dataUrl, fileName);
+      totalFiles++;
+
+      // Jeda singkat agar browser tidak memblokir multiple download
+      await new Promise((resolve) => setTimeout(resolve, 260));
+    }
+  }
+
+  if (typeof showToast === 'function') {
+    showToast(`Berhasil mengunduh ${totalFiles} file PNG Attendance Record berdasarkan profesi.`, 'success');
+  }
+}
+
+/**
+ * Menggambar satu halaman Canvas Attendance Record dengan Header Nama Profesi.
+ */
+function renderAttendanceProfessionCanvasPng(meta) {
+  const width = 1240;
+  const headerHeight = 290;
+  const profBannerHeight = 68;
+  const tableHeaderHeight = 52;
+  const rowHeight = 42;
+  const footerHeight = 76;
+  const rowsCount = Math.max(meta.rows.length, 1);
+
+  const height =
+    headerHeight +
+    profBannerHeight +
+    tableHeaderHeight +
+    rowsCount * rowHeight +
+    footerHeight;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+
+  // 1. Latar Krem Hangat sesuai Template Attendance
+  ctx.fillStyle = '#FCF9F2';
+  ctx.fillRect(0, 0, width, height);
+
+  // Bingkai Luar
+  ctx.strokeStyle = '#1E1E1E';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(24, 24, width - 48, height - 48);
+
+  // 2. Logo ROS (Gaya Retro 3D Holmes) di Kiri Atas
+  drawRosHolmesLogoOnCanvas(ctx, 56, 56);
+
+  // 3. Judul "attendance record"
+  ctx.fillStyle = '#1E1E1E';
+  ctx.font = '800 54px "Plus Jakarta Sans", Arial, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('attendance record', 56, 178);
+
+  // 4. Kotak Metadata Kuning Emas (#F7C363)
+  const boxX = 56;
+  const boxY = 198;
+  const boxW = 760;
+  const boxH = 74;
+  ctx.fillStyle = '#F7C363';
+  ctx.fillRect(boxX, boxY, boxW, boxH);
+  ctx.strokeStyle = '#1E1E1E';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+  ctx.fillStyle = '#1E1E1E';
+  ctx.font = '700 18px "Plus Jakarta Sans", Arial, sans-serif';
+  ctx.fillText(`EVENT   : ${meta.eventName}`, boxX + 20, boxY + 30);
+  ctx.fillText(`DATE    : ${meta.eventDate}   |   VENUE: ${meta.eventLocation}`, boxX + 20, boxY + 56);
+
+  // Kotak Ringkasan Kanan Atas (Halaman & Jumlah)
+  const infoX = width - 356;
+  const infoY = 198;
+  const infoW = 300;
+  const infoH = 74;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillRect(infoX, infoY, infoW, infoH);
+  ctx.strokeStyle = '#1E1E1E';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(infoX, infoY, infoW, infoH);
+
+  ctx.fillStyle = '#1E1E1E';
+  ctx.font = '800 16px "Plus Jakarta Sans", Arial, sans-serif';
+  ctx.fillText(`TOTAL : ${meta.totalInProfession} Peserta`, infoX + 18, infoY + 30);
+  ctx.fillText(`HAL   : ${meta.page} / ${meta.totalPages}`, infoX + 18, infoY + 56);
+
+  // 5. HEADER KHUSUS NAMA PROFESI
+  const bannerY = headerHeight;
+  ctx.fillStyle = '#232b20';
+  ctx.fillRect(56, bannerY, width - 112, profBannerHeight - 10);
+
+  ctx.fillStyle = '#F09b49';
+  ctx.font = '800 28px "Plus Jakarta Sans", Arial, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`PROFESI : ${String(meta.profession).toUpperCase()}`, 80, bannerY + 39);
+
+  ctx.fillStyle = '#e2d6c6';
+  ctx.font = '700 16px "JetBrains Mono", monospace';
+  ctx.textAlign = 'right';
+  ctx.fillText(`${meta.rows.length} baris ditampilkan`, width - 80, bannerY + 36);
+
+  // 6. Header Tabel
+  const tableX = 56;
+  const tableW = width - 112;
+  const colNo = 68;
+  const colName = 400;
+  const colPhone = 190;
+  const colDatang = 235;
+  const colPulang = tableW - (colNo + colName + colPhone + colDatang);
+
+  const thY = bannerY + profBannerHeight;
+  ctx.fillStyle = '#F7C363';
+  ctx.fillRect(tableX, thY, tableW, tableHeaderHeight);
+  ctx.strokeStyle = '#1E1E1E';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(tableX, thY, tableW, tableHeaderHeight);
+
+  ctx.fillStyle = '#1E1E1E';
+  ctx.font = '800 16px "Plus Jakarta Sans", Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('NO', tableX + colNo / 2, thY + 32);
+  ctx.textAlign = 'left';
+  ctx.fillText('NAMA LENGKAP', tableX + colNo + 14, thY + 32);
+  ctx.textAlign = 'center';
+  ctx.fillText('NO HP', tableX + colNo + colName + colPhone / 2, thY + 32);
+  ctx.fillText('ABSEN DATANG', tableX + colNo + colName + colPhone + colDatang / 2, thY + 32);
+  ctx.fillText('ABSEN PULANG', tableX + colNo + colName + colPhone + colDatang + colPulang / 2, thY + 32);
+
+  // 7. Baris Data Peserta
+  let curY = thY + tableHeaderHeight;
+  meta.rows.forEach((p, idx) => {
+    const isEven = idx % 2 === 0;
+    ctx.fillStyle = isEven ? '#FFFFFF' : '#F4EFE4';
+    ctx.fillRect(tableX, curY, tableW, rowHeight);
+
+    ctx.strokeStyle = '#1E1E1E';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(tableX, curY, tableW, rowHeight);
+
+    // Garis vertikal pemisah kolom
+    let xLine = tableX + colNo;
+    [colName, colPhone, colDatang].forEach((cw) => {
+      ctx.beginPath();
+      ctx.moveTo(xLine, curY);
+      ctx.lineTo(xLine, curY + rowHeight);
+      ctx.stroke();
+      xLine += cw;
+    });
+    ctx.beginPath();
+    ctx.moveTo(tableX + colNo + colName + colPhone + colDatang, curY);
+    ctx.lineTo(tableX + colNo + colName + colPhone + colDatang, curY + rowHeight);
+    ctx.stroke();
+
+    // Nomor urut
+    ctx.fillStyle = '#1E1E1E';
+    ctx.font = '700 14px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(String(meta.startNumber + idx), tableX + colNo / 2, curY + 26);
+
+    // Nama lengkap
+    ctx.textAlign = 'left';
+    ctx.font = '700 15px "Plus Jakarta Sans", Arial, sans-serif';
+    const displayName = String(p.name || '-').slice(0, 38);
+    ctx.fillText(displayName, tableX + colNo + 14, curY + 26);
+
+    // No HP
+    ctx.textAlign = 'center';
+    ctx.font = '600 14px "JetBrains Mono", monospace';
+    ctx.fillText(String(p.phone || '-'), tableX + colNo + colName + colPhone / 2, curY + 26);
+
+    // Checklist + Timestamp Absen Datang
+    const datangText = p.datangAt ? `☑ ${String(p.datangAt).replace(' WIB', '')}` : '☐';
+    ctx.fillStyle = p.datangAt ? '#057C3C' : '#94A3B8';
+    ctx.font = p.datangAt
+      ? '700 13px "JetBrains Mono", monospace'
+      : '700 18px Arial, sans-serif';
+    ctx.fillText(datangText, tableX + colNo + colName + colPhone + colDatang / 2, curY + 26);
+
+    // Checklist + Timestamp Absen Pulang
+    const pulangText = p.pulangAt ? `☑ ${String(p.pulangAt).replace(' WIB', '')}` : '☐';
+    ctx.fillStyle = p.pulangAt ? '#0369A1' : '#94A3B8';
+    ctx.font = p.pulangAt
+      ? '700 13px "JetBrains Mono", monospace'
+      : '700 18px Arial, sans-serif';
+    ctx.fillText(pulangText, tableX + colNo + colName + colPhone + colDatang + colPulang / 2, curY + 26);
+
+    curY += rowHeight;
+  });
+
+  // 8. Footer Timestamp Download
+  ctx.fillStyle = '#475569';
+  ctx.font = '600 14px "JetBrains Mono", monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(`Downloaded: ${meta.downloadTimestamp}`, 56, height - 38);
+
+  ctx.textAlign = 'right';
+  ctx.fillText('ROS Team — Attendance Record System', width - 56, height - 38);
+
+  return canvas.toDataURL('image/png');
+}
+
+/**
+ * Menggambar Logo ROS gaya tipografi 3D di Canvas.
+ */
+function drawRosHolmesLogoOnCanvas(ctx, x, y) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.font = '900 54px "Plus Jakarta Sans", Arial, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+
+  // Ekstrusi 3D hitam
+  ctx.fillStyle = '#141414';
+  ctx.fillText('ROS', 5, 5);
+  ctx.fillText('ROS', 3, 3);
+
+  // Garis tepi putih
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.strokeText('ROS', 0, 0);
+
+  // Isi magenta-pink
+  ctx.fillStyle = '#F24478';
+  ctx.fillText('ROS', 0, 0);
+  ctx.restore();
+}
+
+/**
+ * Memicu unduhan file PNG di browser.
+ */
+function triggerPngDownload(dataUrl, fileName) {
+  const link = document.createElement('a');
+  link.href = dataUrl;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
 
     // =========================================================================
     // LOGIKA PORTAL PESERTA MANDIRI (SCAN QR CODE & BARCODE HT)
