@@ -6056,6 +6056,91 @@
         updateLoginCredentialField();
       }
     }
+
+    // =========================================================
+    // LOGIKA DETEKSI & PENCARIAN UNIT
+    // =========================================================
+    function normalizeCode(raw) {
+      return String(raw || '').trim().toUpperCase().replace(/\s+/g, '');
+    }
+
+    function detectUnit(rawText) {
+      const kode = normalizeCode(rawText);
+      const card = document.getElementById('resultCard');
+      const resCode = document.getElementById('resCode');
+      const resDetails = document.getElementById('resDetails');
+
+      card.style.display = 'block';
+
+      if (MASTER_HT[kode]) {
+        const u = MASTER_HT[kode];
+        card.classList.remove('error');
+        resCode.textContent = `${u.kode} — TERDETEKSI`;
+        resDetails.innerHTML = `
+          <div class="detail-label">Nama Unit</div><div class="detail-val">${u.nama}</div>
+          <div class="detail-label">Merk / Tipe</div><div class="detail-val">${u.merk}</div>
+          <div class="detail-label">Warna</div><div class="detail-val">${u.warna}</div>
+          <div class="detail-label">Status</div><div class="detail-val">${u.status}</div>
+          <div class="detail-label">Pemegang</div><div class="detail-val">${u.pemegang}</div>
+        `;
+        if (navigator.vibrate) navigator.vibrate(120);
+      } else {
+        card.classList.add('error');
+        resCode.textContent = `TIDAK DIKENAL`;
+        resDetails.innerHTML = `
+          <div class="detail-label">Hasil Scan</div><div class="detail-val">${kode || '-'}</div>
+          <div class="detail-label">Keterangan</div><div class="detail-val">Tidak ada di master #ROS-HT01 s/d #ROS-HT100</div>
+        `;
+      }
+    }
+
+    function lookupManual() {
+      const val = document.getElementById('manualInput').value;
+      if (val) detectUnit(val);
+    }
+
+    // =========================================================
+    // KONTROL KAMERA SCANNER (OPTIMAL UNTUK HP & iOS SAFARI)
+    // =========================================================
+    let html5QrCode = null;
+    let isScanning = false;
+
+    async function startScanner() {
+      if (isScanning) return;
+      html5QrCode = new Html5Qrcode('reader');
+      try {
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          {
+            fps: 10,
+            qrbox: { width: 220, height: 220 },
+            aspectRatio: 1.0
+          },
+          (decodedText) => {
+            detectUnit(decodedText);
+          },
+          () => {}
+        );
+        isScanning = true;
+      } catch (err) {
+        alert('Gagal membuka kamera. Pastikan izin kamera aktif & halaman dibuka lewat HTTPS.');
+      }
+    }
+
+    async function stopScanner() {
+      if (html5QrCode && isScanning) {
+        await html5QrCode.stop();
+        html5QrCode.clear();
+        isScanning = false;
+      }
+    }
+
+    // Otomatis mulai kamera jika dibuka di HP
+    window.addEventListener('load', () => {
+      document.getElementById('manualInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') lookupManual();
+      });
+    });
   </script>
 </body>
 </html>
