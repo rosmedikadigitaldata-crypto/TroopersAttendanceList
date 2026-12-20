@@ -5383,38 +5383,91 @@
   }
 
   /**
-   * Menggambar Logo ROS gaya 3D Holmes persis seperti contoh + teks "ROS TEAM".
+   * Menggambar Logo ROS gaya 3D Holmes PERSIS sama dengan SVG di index.html
+   * menggunakan vektor Path2D (gradien #F24478-#DF2B61, ekstrusi 3D berlapis,
+   * outline putih/hitam, dan titik tengah/pinhole huruf R & O) + label "ROS TEAM".
    */
   function drawRosHolmesLogo(ctx, x, y) {
     ctx.save();
     ctx.translate(x, y);
-    ctx.font = '900 44px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
 
-    // Ekstrusi 3D hitam
-    ctx.fillStyle = '#141414';
-    ctx.fillText('ROS', 5, 5);
-    ctx.fillText('ROS', 3, 3);
+    // Skala agar tinggi logo pas di header PNG (~42px, sama proporsinya dengan SVG 380x125)
+    var scale = 0.34;
+    ctx.save();
+    ctx.scale(scale, scale);
 
-    // Garis tepi putih + outline tipis hitam
+    var pathR = new Path2D('M18 14 H90 C114 14 123 26 123 42 C123 55 115 64 101 67 L125 98 H89 L68 69 H52 V98 H18 Z');
+    var pathO = new Path2D('M188 14 C222 14 240 30 240 56 C240 82 222 98 188 98 C154 98 136 82 136 56 C136 30 154 14 188 14 Z');
+    var pathS = new Path2D('M350 14 H288 C264 14 254 25 254 41 C254 57 264 67 288 67 H316 C321 67 323 69 323 72 C323 75 321 77 315 77 H254 V98 H318 C342 98 352 87 352 71 C352 55 342 45 318 45 H290 C285 45 283 43 283 40 C283 37 285 35 291 35 H350 Z');
+
+    function drawWordmark(fillStyle, strokeStyle, lineWidth) {
+      [pathR, pathO, pathS].forEach(function (p) {
+        if (fillStyle) {
+          ctx.fillStyle = fillStyle;
+          ctx.fill(p);
+        }
+        if (strokeStyle && lineWidth > 0) {
+          ctx.strokeStyle = strokeStyle;
+          ctx.lineWidth = lineWidth;
+          ctx.stroke(p);
+        }
+      });
+    }
+
     ctx.lineJoin = 'round';
-    ctx.lineWidth = 7;
-    ctx.strokeStyle = '#FFFFFF';
-    ctx.strokeText('ROS', 0, 0);
+    ctx.lineCap = 'round';
 
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = '#141414';
-    ctx.strokeText('ROS', 0, 0);
+    // Bayangan tipis terjauh (opacity 0.22)
+    ctx.save();
+    ctx.globalAlpha = 0.22;
+    ctx.translate(13, 13);
+    drawWordmark('#141414', '#141414', 14);
+    ctx.restore();
 
-    // Isi magenta-pink
-    ctx.fillStyle = '#E8366D';
-    ctx.fillText('ROS', 0, 0);
+    // Ekstrusi 3D hitam berlapis (translate 9, 6, 3)
+    [9, 6, 3].forEach(function (offset) {
+      ctx.save();
+      ctx.translate(offset, offset);
+      drawWordmark('#141414', '#141414', 14);
+      ctx.restore();
+    });
 
-    // Label kecil "ROS TEAM" di samping logo
+    // Garis tepi putih tebal
+    drawWordmark('#FFFFFF', '#FFFFFF', 9);
+
+    // Outline hitam tipis
+    drawWordmark(null, '#141414', 2.5);
+
+    // Isi gradien magenta-pink (#F24478 -> #DF2B61)
+    var pinkGrad = ctx.createLinearGradient(0, 14, 0, 98);
+    pinkGrad.addColorStop(0, '#F24478');
+    pinkGrad.addColorStop(1, '#DF2B61');
+    drawWordmark(pinkGrad, null, 0);
+
+    // Detail titik tengah (pinhole counter) huruf R & O
+    [
+      { cx: 74, cy: 41 },
+      { cx: 188, cy: 56 }
+    ].forEach(function (dot) {
+      ctx.beginPath();
+      ctx.arc(dot.cx, dot.cy, 7.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.arc(dot.cx, dot.cy, 4.2, 0, Math.PI * 2);
+      ctx.fillStyle = '#141414';
+      ctx.fill();
+    });
+
+    ctx.restore();
+
+    // Label kecil "ROS TEAM" di samping kanan logo
     ctx.fillStyle = '#1E1E1E';
     ctx.font = '800 13px "Plus Jakarta Sans", Arial, sans-serif';
-    ctx.fillText('ROS TEAM', 112, 16);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('ROS TEAM', 136, 20);
     ctx.restore();
   }
 
