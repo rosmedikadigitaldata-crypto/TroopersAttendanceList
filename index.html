@@ -5359,7 +5359,7 @@
       return truncated + '…';
     }
 
-   const ATTENDANCE_PNG_PROFESSIONS = [
+  const ATTENDANCE_PNG_PROFESSIONS = [
   'Dokter',
   'Perawat',
   'Bidan',
@@ -5370,11 +5370,11 @@
   'Henchmen'
 ];
 
-const ATTENDANCE_PNG_PER_PAGE = 50;
-
-/**
- * Menghasilkan dan mengunduh file PNG Attendance Record yang dikelompokkan
- * berdasarkan profesi (maksimal 50 peserta per file PNG).
+// Gunakan nama variabel lokal berbeda agar tidak bentrok dengan ATTENDANCE_PNG_PER_PAGE di index.html
+const ATTENDANCE_PNG_MAX_ROWS_PER_PAGE =
+  (typeof ATTENDANCE_PNG_PER_PAGE !== 'undefined' && ATTENDANCE_PNG_PER_PAGE > 0)
+    ? ATTENDANCE_PNG_PER_PAGE
+    : 50;
  */
 async function exportAttendanceRecordPng() {
   // Baca event aktif dari AppState, fallback ke array events atau teks header DOM
@@ -5442,11 +5442,11 @@ async function exportAttendanceRecordPng() {
     // Urutkan nama peserta secara alfabetis
     profList.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id'));
 
-    const totalPages = Math.ceil(profList.length / ATTENDANCE_PNG_PER_PAGE);
+    const totalPages = Math.ceil(profList.length / ATTENDANCE_PNG_MAX_ROWS_PER_PAGE);
 
     for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
-      const start = pageIdx * ATTENDANCE_PNG_PER_PAGE;
-      const chunk = profList.slice(start, start + ATTENDANCE_PNG_PER_PAGE);
+      const start = pageIdx * ATTENDANCE_PNG_MAX_ROWS_PER_PAGE;
+      const chunk = profList.slice(start, start + ATTENDANCE_PNG_MAX_ROWS_PER_PAGE);
 
       const dataUrl = renderAttendanceProfessionCanvasPng({
         eventName: evt.name || '-',
@@ -5704,59 +5704,6 @@ function triggerPngDownload(dataUrl, fileName) {
   link.click();
   document.body.removeChild(link);
 }
-
-    // =========================================================================
-    // INISIALISASI HALAMAN SAAT DOM SIAP
-    // =========================================================================
-    document.addEventListener('DOMContentLoaded', async () => {
-      updateAnalogClockWidget();
-      setInterval(updateAnalogClockWidget, 1000);
-      await ensureBackendConfigLoaded();
-      syncBackendConfigFromUrl();
-
-      document.getElementById('login-form')?.addEventListener('submit', handleLoginSubmit);
-      document.getElementById('consumption-quota-form')?.addEventListener('submit', handleConsumptionQuotaSubmit);
-      document.getElementById('consumption-form')?.addEventListener('submit', handleConsumptionSubmit);
-      document.getElementById('edit-consumption-form')?.addEventListener('submit', handleEditConsumptionSubmit);
-      document.getElementById('add-participant-form')?.addEventListener('submit', handleAddParticipantSubmit);
-      document.getElementById('edit-participant-form')?.addEventListener('submit', handleEditParticipantSubmit);
-      document.getElementById('export-password-form')?.addEventListener('submit', handleExportPasswordSubmit);
-      document.getElementById('deactivate-event-form')?.addEventListener('submit', handleDeactivateEventSubmit);
-      document.getElementById('delete-event-form')?.addEventListener('submit', handleDeleteEventSubmit);
-      document.getElementById('peserta-portal-form')?.addEventListener('submit', handlePesertaPortalSubmit);
-      document.getElementById('btn-confirm-modal-proceed')?.addEventListener('click', proceedConfirmModal);
-
-      refreshScopedIcons();
-
-      const params = buildMergedUrlParams();
-      if (String(params.mode || '').toLowerCase() === 'peserta') {
-        enterPesertaPortalView(params);
-        return;
-      }
-
-      if (isGasEnvironment && google.script.url && typeof google.script.url.getLocation === 'function') {
-        google.script.url.getLocation((loc) => {
-          const gasLocParams = (loc && loc.parameter) ? loc.parameter : {};
-          if (String(gasLocParams.mode || '').toLowerCase() === 'peserta') {
-            enterPesertaPortalView(gasLocParams);
-            return;
-          }
-          initStaffOrLoginEntry();
-        });
-      } else {
-        initStaffOrLoginEntry();
-      }
-    });
-
-    function initStaffOrLoginEntry() {
-      const savedRole = getValidStaffSession24h();
-      if (savedRole) {
-        appState.currentUser = savedRole;
-        enterDashboardView();
-      } else {
-        updateLoginCredentialField();
-      }
-    }
 
     // =========================================================
     // LOGIKA DETEKSI & PENCARIAN UNIT
