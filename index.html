@@ -5359,7 +5359,7 @@
       return truncated + '…';
     }
 
-  const ATTENDANCE_PNG_PROFESSIONS = [
+   const ATTENDANCE_PNG_PROFESSIONS = [
   'Dokter',
   'Perawat',
   'Bidan',
@@ -5370,30 +5370,14 @@
   'Henchmen'
 ];
 
-// Gunakan nama variabel lokal berbeda agar tidak bentrok dengan ATTENDANCE_PNG_PER_PAGE di index.html
-const ATTENDANCE_PNG_MAX_ROWS_PER_PAGE =
-  (typeof ATTENDANCE_PNG_PER_PAGE !== 'undefined' && ATTENDANCE_PNG_PER_PAGE > 0)
-    ? ATTENDANCE_PNG_PER_PAGE
-    : 50;
+const ATTENDANCE_PNG_PER_PAGE = 50;
+
+/**
+ * Menghasilkan dan mengunduh file PNG Attendance Record yang dikelompokkan
+ * berdasarkan profesi (maksimal 50 peserta per file PNG).
  */
 async function exportAttendanceRecordPng() {
-  // Baca event aktif dari AppState, fallback ke array events atau teks header DOM
-  let evt = (typeof AppState !== 'undefined' && AppState.activeEvent) ? AppState.activeEvent : null;
-  if (!evt && typeof AppState !== 'undefined' && Array.isArray(AppState.events) && AppState.events.length > 0) {
-    evt = AppState.events.find((e) => e.isActivated !== false && !e.isEnded) || AppState.events[0];
-  }
-  if (!evt) {
-    const headerName = (document.getElementById('header-event-name')?.textContent || '').trim();
-    const headerLoc = (document.getElementById('header-event-loc')?.textContent || '').trim();
-    if (headerName && headerName !== 'Belum Ada Event Aktif') {
-      evt = {
-        name: headerName,
-        date: (document.getElementById('clock-date-label')?.textContent || '-').trim(),
-        location: headerLoc || '-'
-      };
-    }
-  }
-
+  const evt = (typeof AppState !== 'undefined' && AppState.activeEvent) ? AppState.activeEvent : null;
   const participants = (typeof AppState !== 'undefined' && Array.isArray(AppState.participants))
     ? AppState.participants
     : [];
@@ -5442,11 +5426,11 @@ async function exportAttendanceRecordPng() {
     // Urutkan nama peserta secara alfabetis
     profList.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id'));
 
-    const totalPages = Math.ceil(profList.length / ATTENDANCE_PNG_MAX_ROWS_PER_PAGE);
+    const totalPages = Math.ceil(profList.length / ATTENDANCE_PNG_PER_PAGE);
 
     for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
-      const start = pageIdx * ATTENDANCE_PNG_MAX_ROWS_PER_PAGE;
-      const chunk = profList.slice(start, start + ATTENDANCE_PNG_MAX_ROWS_PER_PAGE);
+      const start = pageIdx * ATTENDANCE_PNG_PER_PAGE;
+      const chunk = profList.slice(start, start + ATTENDANCE_PNG_PER_PAGE);
 
       const dataUrl = renderAttendanceProfessionCanvasPng({
         eventName: evt.name || '-',
@@ -5704,6 +5688,518 @@ function triggerPngDownload(dataUrl, fileName) {
   link.click();
   document.body.removeChild(link);
 }
+    // =========================================================================
+    // LOGIKA PORTAL PESERTA MANDIRI (SCAN QR CODE & BARCODE HT)
+    // =========================================================================
+    function renderPesertaProfessionGrid(selectedProf) {
+      const grid = document.getElementById('peserta-profession-grid');
+      if (!grid) return;
+
+      grid.innerHTML = PROFESSIONS_LIST.map(prof => {
+        const isSelected = selectedProf === prof;
+        const svgHtml = PROFESSION_ILLUSTRATIONS[prof] || '';
+        return `
+          <div class="p-3 rounded-2xl border text-center transition ${
+            isSelected
+              ? 'bg-[#232b20] text-[#F09b49] border-[#232b20] shadow-md ring-2 ring-[#F09b49]'
+              : 'bg-white text-slate-600 border-[#232b20]/15 opacity-60'
+          }">
+            <div class="mb-1.5">${svgHtml}</div>
+            <span class="block text-[11px] font-extrabold leading-tight">${escapeHtml(prof)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function syncPesertaHtColorSelects(colorVal) {
+      const sel1 = document.getElementById('peserta-ht-color-select');
+      const sel2 = document.getElementById('peserta-ht-only-color-select');
+      if (sel1 && sel1.value !== colorVal) sel1.value = colorVal;
+      if (sel2 && sel2.value !== colorVal) sel2.value = colorVal;
+    }
+
+    function toggleExclusiveHtCheckbox(checkedId) {
+      const ids = ['chk-ht-yes', 'chk-ht-only', 'chk-ht-no'];
+      const targetEl = document.getElementById(checkedId);
+      const isNowChecked = Boolean(targetEl && targetEl.checked);
+
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (el && id !== checkedId) {
+          el.checked = false;
+        }
+      });
+
+      const needsBarcode = isNowChecked && (checkedId === 'chk-ht-yes' || checkedId === 'chk-ht-only');
+      const barcodeSection = document.getElementById('peserta-ht-barcode-section');
+      if (barcodeSection) {
+        barcodeSection.classList.toggle('hidden', !needsBarcode);
+      }
+
+      if (!needsBarcode) {
+        stopPesertaHtBarcodeScanner();
+      }
+    }
+
+    function handlePesertaHtBarcodeInput(rawValue) {
+      const statusEl = document.getElementById('peserta-ht-barcode-status');
+      const inputEl = document.getElementById('peserta-ht-barcode-input');
+      const cleaned = String(rawValue || '').trim();
+
+      if (!cleaned) {
+        appState.pesertaContext.scannedHtNumber = '';
+        if (statusEl) {
+          statusEl.textContent = '';
+          statusEl.classList.add('hidden');
+        }
+        return;
+      }
+
+      const matched = findHtInDatabase(cleaned);
+      if (!matched) {
+        appState.pesertaContext.scannedHtNumber = '';
+        if (statusEl) {
+          statusEl.textContent = `Kode "${cleaned}" tidak valid.`;
+          statusEl.className = 'text-[11px] font-bold text-rose-400';
+        }
+        return;
+      }
+
+      const isPulang = appState.pesertaContext.attendanceType === 'PULANG';
+      const selectedPartId = document.getElementById('peserta-select-name')?.value;
+      const currentParticipant = (appState.participants || []).find(item => item.id === selectedPartId);
+
+      if (!isPulang) {
+        const conflict = (appState.participants || []).find(
+          other => other.id !== selectedPartId &&
+                   other.htStatus === 'Dipinjam' &&
+                   String(other.htNumber || '').toUpperCase() === matched.htNumber.toUpperCase()
+        );
+        if (conflict) {
+          appState.pesertaContext.scannedHtNumber = '';
+          if (statusEl) {
+            statusEl.textContent = `HT ${matched.htNumber} sedang dipegang oleh ${conflict.name}!`;
+            statusEl.className = 'text-[11px] font-bold text-rose-400';
+          }
+          return;
+        }
+      } else if (currentParticipant && currentParticipant.htNumber && currentParticipant.htNumber !== '-' &&
+                 currentParticipant.htNumber.toUpperCase() !== matched.htNumber.toUpperCase()) {
+        appState.pesertaContext.scannedHtNumber = '';
+        if (statusEl) {
+          statusEl.textContent = `HT terdaftar saat datang adalah ${currentParticipant.htNumber}.`;
+          statusEl.className = 'text-[11px] font-bold text-rose-400';
+        }
+        return;
+      }
+
+      appState.pesertaContext.scannedHtNumber = matched.htNumber;
+      if (inputEl && inputEl.value.trim().toUpperCase() !== matched.htNumber.toUpperCase()) {
+        inputEl.value = matched.htNumber;
+      }
+      if (matched.color) {
+        syncPesertaHtColorSelects(matched.color);
+      }
+
+      if (statusEl) {
+        statusEl.textContent = `Terverifikasi: ${matched.htNumber}${matched.color ? ' (' + matched.color + ')' : ''}`;
+        statusEl.className = 'text-[11px] font-extrabold text-emerald-400';
+      }
+    }
+
+    async function togglePesertaHtBarcodeScanner() {
+      if (appState.pesertaContext.isScannerRunning) {
+        await stopPesertaHtBarcodeScanner();
+        return;
+      }
+
+      const wrapper = document.getElementById('peserta-ht-scanner-wrapper');
+      const labelEl = document.getElementById('btn-toggle-ht-barcode-label');
+      if (wrapper) wrapper.classList.remove('hidden');
+      if (labelEl) labelEl.textContent = 'Memulai Kamera...';
+
+      try {
+        await stopHtml5QrcodeSafely_(appState.pesertaContext.scannerInstance, 'peserta-ht-qr-reader');
+        appState.pesertaContext.scannerInstance = await startHtml5QrcodeWithFallback_(
+          'peserta-ht-qr-reader',
+          (decodedText) => {
+            const inputEl = document.getElementById('peserta-ht-barcode-input');
+            if (inputEl) inputEl.value = decodedText;
+            handlePesertaHtBarcodeInput(decodedText);
+            if (appState.pesertaContext.scannedHtNumber) {
+              showToast(`Barcode HT ${appState.pesertaContext.scannedHtNumber} terbaca!`, 'success');
+              stopPesertaHtBarcodeScanner();
+            }
+          }
+        );
+
+        appState.pesertaContext.isScannerRunning = true;
+        if (labelEl) labelEl.textContent = 'Kamera Aktif';
+      } catch (err) {
+        appState.pesertaContext.scannerInstance = null;
+        appState.pesertaContext.isScannerRunning = false;
+        if (wrapper) wrapper.classList.add('hidden');
+        if (labelEl) labelEl.textContent = 'Scan Barcode HT';
+        showToast('Kamera langsung diblokir browser. Gunakan tombol "Foto Barcode" atau ketik kode HT.', 'warning');
+      }
+    }
+
+    async function stopPesertaHtBarcodeScanner() {
+      const wrapper = document.getElementById('peserta-ht-scanner-wrapper');
+      const labelEl = document.getElementById('btn-toggle-ht-barcode-label');
+      await stopHtml5QrcodeSafely_(appState.pesertaContext.scannerInstance, 'peserta-ht-qr-reader');
+      appState.pesertaContext.scannerInstance = null;
+      appState.pesertaContext.isScannerRunning = false;
+      if (wrapper) wrapper.classList.add('hidden');
+      if (labelEl) labelEl.textContent = 'Scan Barcode HT';
+    }
+
+    async function handlePesertaHtImageFileScan(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      try {
+        const decodedText = await scanBarcodeFromImageFile_(file, 'peserta-ht-file-reader-tmp');
+        const inputEl = document.getElementById('peserta-ht-barcode-input');
+        if (inputEl) inputEl.value = decodedText;
+        handlePesertaHtBarcodeInput(decodedText);
+        if (appState.pesertaContext.scannedHtNumber) {
+          showToast(`Barcode HT ${appState.pesertaContext.scannedHtNumber} terbaca!`, 'success');
+        }
+      } catch (err) {
+        showToast('Barcode tidak terbaca dari foto. Pastikan kode terlihat jelas atau ketik manual.', 'error');
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function populatePesertaNameDropdown() {
+      const selectEl = document.getElementById('peserta-select-name');
+      if (!selectEl) return;
+
+      const isPulang = appState.pesertaContext.attendanceType === 'PULANG';
+      const eligible = (appState.participants || []).filter(p =>
+        isPulang ? !p.pulangAt : !p.datangAt
+      );
+
+      if (!eligible.length) {
+        selectEl.innerHTML = `<option value="">-- Semua peserta telah menyelesaikan sesi ini --</option>`;
+        return;
+      }
+
+      selectEl.innerHTML = `<option value="">-- Pilih Nama Anda --</option>` +
+        eligible.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join('');
+    }
+
+    function handlePesertaNameChange() {
+      const selectEl = document.getElementById('peserta-select-name');
+      const pId = selectEl ? selectEl.value : '';
+      const p = (appState.participants || []).find(item => item.id === pId);
+      const rompiPill = document.getElementById('peserta-rompi-color-pill');
+
+      if (!p) {
+        appState.pesertaContext.selectedProfession = '';
+        renderPesertaProfessionGrid('');
+        if (rompiPill) rompiPill.textContent = 'Warna: -';
+        validatePesertaPhoneLive();
+        return;
+      }
+
+      appState.pesertaContext.selectedProfession = p.profession;
+      renderPesertaProfessionGrid(p.profession);
+
+      const assignedRompi = (p.rompiColor && p.rompiColor !== '-')
+        ? p.rompiColor
+        : getRompiColorByProfession(p.profession);
+      if (rompiPill) rompiPill.textContent = `Warna: ${assignedRompi}`;
+
+      if (appState.pesertaContext.attendanceType === 'PULANG') {
+        if (p.htColor && p.htColor !== '-') {
+          syncPesertaHtColorSelects(p.htColor);
+        }
+        if (p.htNumber && p.htNumber !== '-') {
+          const barcodeInput = document.getElementById('peserta-ht-barcode-input');
+          if (barcodeInput && !barcodeInput.value) {
+            barcodeInput.placeholder = `Pindai HT yang Anda pinjam (${p.htNumber})...`;
+          }
+        }
+      }
+
+      validatePesertaPhoneLive();
+    }
+
+    function validatePesertaPhoneLive() {
+      const phoneInput = document.getElementById('peserta-input-phone');
+      const statusEl = document.getElementById('peserta-phone-status');
+      const selectEl = document.getElementById('peserta-select-name');
+      if (!phoneInput || !statusEl) return;
+
+      const typed = formatPhoneLeadingZero(phoneInput.value);
+      if (!typed) {
+        statusEl.textContent = '';
+        statusEl.classList.add('hidden');
+        return;
+      }
+
+      if (!typed.startsWith('08') || typed.length < 9) {
+        statusEl.textContent = 'Format harus diawali 08 (min. 9 digit).';
+        statusEl.className = 'text-[11px] font-semibold text-amber-700 mt-1';
+        return;
+      }
+
+      const pId = selectEl ? selectEl.value : '';
+      const p = (appState.participants || []).find(item => item.id === pId);
+      if (!p) {
+        statusEl.textContent = 'Pilih nama lengkap terlebih dahulu.';
+        statusEl.className = 'text-[11px] font-semibold text-slate-500 mt-1';
+        return;
+      }
+
+      const reg = formatPhoneLeadingZero(p.phone);
+      if (reg && reg === typed) {
+        statusEl.textContent = 'Nomor HP sesuai.';
+        statusEl.className = 'text-[11px] font-extrabold text-emerald-700 mt-1';
+      } else {
+        statusEl.textContent = 'Nomor HP tidak cocok.';
+        statusEl.className = 'text-[11px] font-semibold text-rose-600 mt-1';
+      }
+    }
+
+    async function enterPesertaPortalView(paramsObj) {
+      document.body.classList.add('peserta-light-mode');
+      document.getElementById('login-view')?.classList.add('hidden');
+      document.getElementById('main-dashboard-view')?.classList.add('hidden');
+      document.getElementById('peserta-portal-view')?.classList.remove('hidden');
+
+      const attType = String(paramsObj.type || 'DATANG').toUpperCase() === 'PULANG' ? 'PULANG' : 'DATANG';
+      appState.pesertaContext.attendanceType = attType;
+      appState.pesertaContext.eventId = paramsObj.eventId || null;
+      appState.pesertaContext.eventName = paramsObj.eventName || null;
+      appState.pesertaContext.eventDate = paramsObj.eventDate || null;
+      appState.pesertaContext.eventLoc = paramsObj.eventLoc || null;
+
+      const isPulang = attType === 'PULANG';
+      document.getElementById('peserta-qr-mode-badge').textContent = isPulang ? 'Pulang' : 'Datang';
+      document.getElementById('peserta-logistics-section-title').textContent = isPulang
+        ? '4. Konfirmasi Pengembalian Logistik'
+        : '4. Konfirmasi Penerimaan Logistik';
+      document.getElementById('lbl-ht-yes').textContent = isPulang
+        ? 'Sudah mengembalikan HT dan Headset'
+        : 'Sudah menerima HT dan Headset';
+      document.getElementById('lbl-ht-only').textContent = isPulang
+        ? 'Sudah mengembalikan HT saja'
+        : 'Hanya menerima HT';
+      document.getElementById('lbl-ht-no').textContent = isPulang
+        ? 'Tidak mendapatkan HT dan Headset'
+        : 'Tidak menerima HT dan Headset';
+      document.getElementById('lbl-rompi-yes').textContent = isPulang
+        ? 'Sudah mengembalikan Rompi'
+        : 'Sudah menerima Rompi';
+      document.getElementById('peserta-ht-barcode-title').textContent = isPulang
+        ? 'Scan Barcode Pengembalian Nomor HT'
+        : 'Scan Barcode Penerimaan Nomor HT';
+      document.getElementById('btn-submit-peserta-portal').innerHTML = `
+        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+        <span>${isPulang ? 'Kirim Registrasi Pulang' : 'Kirim Registrasi Datang'}</span>
+      `;
+
+      if (paramsObj.eventName) {
+        document.getElementById('peserta-event-name').textContent = paramsObj.eventName;
+        document.getElementById('peserta-event-meta').textContent = `${paramsObj.eventDate || '-'} • Venue: ${paramsObj.eventLoc || '-'}`;
+      }
+
+      renderPesertaProfessionGrid('');
+      populateHtDatabaseDatalist();
+      refreshScopedIcons(document.getElementById('peserta-portal-view'));
+
+      try {
+        const state = await BackendAPI.getInitialState(appState.pesertaContext.eventId, null);
+        if (state && state.activeEvent) {
+          appState.activeEvent = state.activeEvent;
+          appState.participants = state.participants || [];
+          document.getElementById('peserta-event-name').textContent = state.activeEvent.name;
+          document.getElementById('peserta-event-meta').textContent = `${state.activeEvent.date} • Venue: ${state.activeEvent.location}`;
+        }
+        populateHtDatabaseDatalist();
+        populatePesertaNameDropdown();
+      } catch (err) {
+        showToast(err.message || 'Gagal memuat daftar peserta event.', 'error');
+      }
+    }
+
+    async function handlePesertaPortalSubmit(e) {
+      e.preventDefault();
+      const feedbackEl = document.getElementById('peserta-portal-feedback');
+      const submitBtn = document.getElementById('btn-submit-peserta-portal');
+
+      const showPortalFeedback = (msg, isSuccess) => {
+        if (!feedbackEl) return;
+        feedbackEl.textContent = msg;
+        feedbackEl.className = isSuccess
+          ? 'p-3.5 rounded-2xl text-xs font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300'
+          : 'p-3.5 rounded-2xl text-xs font-extrabold bg-rose-100 text-rose-900 border border-rose-300';
+        feedbackEl.classList.remove('hidden');
+      };
+
+      const participantId = document.getElementById('peserta-select-name')?.value;
+      const phone = formatPhoneLeadingZero(document.getElementById('peserta-input-phone')?.value);
+      const chkHtYes = document.getElementById('chk-ht-yes')?.checked;
+      const chkHtOnly = document.getElementById('chk-ht-only')?.checked;
+      const chkHtNo = document.getElementById('chk-ht-no')?.checked;
+      const chkRompiYes = document.getElementById('chk-rompi-yes')?.checked;
+
+      if (!participantId) {
+        showPortalFeedback('Silakan pilih nama lengkap Anda terlebih dahulu.', false);
+        return;
+      }
+      if (!phone || !phone.startsWith('08') || phone.length < 9) {
+        showPortalFeedback('Nomor HP verifikasi wajib diawali dengan 08 dan minimal 9 digit.', false);
+        return;
+      }
+      if (!chkHtYes && !chkHtOnly && !chkHtNo) {
+        showPortalFeedback('Wajib mencentang salah satu opsi konfirmasi HT & Headset.', false);
+        return;
+      }
+      if (!chkRompiYes) {
+        showPortalFeedback('Wajib mencentang konfirmasi Rompi sebelum mengirim.', false);
+        return;
+      }
+
+      const htChoice = chkHtYes ? 'YES' : (chkHtOnly ? 'HT_ONLY' : 'NO');
+      const htColor = document.getElementById('peserta-ht-color-select')?.value || 'Hitam';
+      const rawBarcodeInput = document.getElementById('peserta-ht-barcode-input')?.value.trim() || '';
+
+      if (htChoice === 'YES' || htChoice === 'HT_ONLY') {
+        if (!appState.pesertaContext.scannedHtNumber) {
+          handlePesertaHtBarcodeInput(rawBarcodeInput);
+        }
+        if (!appState.pesertaContext.scannedHtNumber) {
+          showPortalFeedback('Wajib memindai barcode nomor HT yang valid dari database HT (#ROS-HT01 – #ROS-HT100).', false);
+          return;
+        }
+      }
+
+      try {
+        if (submitBtn) submitBtn.disabled = true;
+        const targetEvtId = (appState.activeEvent && appState.activeEvent.id) || appState.pesertaContext.eventId;
+
+        const updatedParticipant = await BackendAPI.verifyParticipantPortal(targetEvtId, {
+          participantId,
+          phone,
+          profession: appState.pesertaContext.selectedProfession,
+          attendanceType: appState.pesertaContext.attendanceType,
+          htChoice,
+          htColor,
+          htNumber: appState.pesertaContext.scannedHtNumber || '-',
+          rompiChoice: 'YES'
+        });
+
+        await stopPesertaHtBarcodeScanner();
+        const isPulang = appState.pesertaContext.attendanceType === 'PULANG';
+        const htSummary = (htChoice === 'YES' || htChoice === 'HT_ONLY')
+          ? ` (HT ${appState.pesertaContext.scannedHtNumber})`
+          : '';
+        showPortalFeedback(
+          `Registrasi ${isPulang ? 'Pulang' : 'Datang'} atas nama ${updatedParticipant.name}${htSummary} berhasil dicatat!`,
+          true
+        );
+
+        document.getElementById('peserta-portal-form')?.reset();
+        appState.pesertaContext.selectedProfession = '';
+        appState.pesertaContext.scannedHtNumber = '';
+        document.getElementById('peserta-ht-barcode-section')?.classList.add('hidden');
+        renderPesertaProfessionGrid('');
+        document.getElementById('peserta-rompi-color-pill').textContent = 'Warna: -';
+
+        const freshState = await BackendAPI.getInitialState(targetEvtId, null);
+        if (freshState && freshState.participants) {
+          appState.participants = freshState.participants;
+        }
+        populatePesertaNameDropdown();
+      } catch (err) {
+        showPortalFeedback(err.message || 'Gagal mengirim registrasi.', false);
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    }
+
+    // =========================================================================
+    // PEMBACAAN PARAMETER URL QR (MENDUKUNG GAS SANDBOX IFRAME & BROWSER)
+    // =========================================================================
+    function buildMergedUrlParams() {
+      const merged = {};
+      if (window.__GAS_URL_PARAMS__ && typeof window.__GAS_URL_PARAMS__ === 'object') {
+        Object.assign(merged, window.__GAS_URL_PARAMS__);
+      }
+      try {
+        const searchParams = new URLSearchParams(window.location.search || '');
+        searchParams.forEach((v, k) => {
+          if (!merged[k]) merged[k] = v;
+        });
+      } catch (e) {}
+
+      if (!merged.mode && window.location.hash && window.location.hash.includes('=')) {
+        try {
+          const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+          hashParams.forEach((v, k) => {
+            if (!merged[k]) merged[k] = v;
+          });
+        } catch (e) {}
+      }
+      return merged;
+    }
+
+    // =========================================================================
+    // INISIALISASI HALAMAN SAAT DOM SIAP
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', async () => {
+      updateAnalogClockWidget();
+      setInterval(updateAnalogClockWidget, 1000);
+      await ensureBackendConfigLoaded();
+      syncBackendConfigFromUrl();
+
+      document.getElementById('login-form')?.addEventListener('submit', handleLoginSubmit);
+      document.getElementById('consumption-quota-form')?.addEventListener('submit', handleConsumptionQuotaSubmit);
+      document.getElementById('consumption-form')?.addEventListener('submit', handleConsumptionSubmit);
+      document.getElementById('edit-consumption-form')?.addEventListener('submit', handleEditConsumptionSubmit);
+      document.getElementById('add-participant-form')?.addEventListener('submit', handleAddParticipantSubmit);
+      document.getElementById('edit-participant-form')?.addEventListener('submit', handleEditParticipantSubmit);
+      document.getElementById('export-password-form')?.addEventListener('submit', handleExportPasswordSubmit);
+      document.getElementById('deactivate-event-form')?.addEventListener('submit', handleDeactivateEventSubmit);
+      document.getElementById('delete-event-form')?.addEventListener('submit', handleDeleteEventSubmit);
+      document.getElementById('peserta-portal-form')?.addEventListener('submit', handlePesertaPortalSubmit);
+      document.getElementById('btn-confirm-modal-proceed')?.addEventListener('click', proceedConfirmModal);
+
+      refreshScopedIcons();
+
+      const params = buildMergedUrlParams();
+      if (String(params.mode || '').toLowerCase() === 'peserta') {
+        enterPesertaPortalView(params);
+        return;
+      }
+
+      if (isGasEnvironment && google.script.url && typeof google.script.url.getLocation === 'function') {
+        google.script.url.getLocation((loc) => {
+          const gasLocParams = (loc && loc.parameter) ? loc.parameter : {};
+          if (String(gasLocParams.mode || '').toLowerCase() === 'peserta') {
+            enterPesertaPortalView(gasLocParams);
+            return;
+          }
+          initStaffOrLoginEntry();
+        });
+      } else {
+        initStaffOrLoginEntry();
+      }
+    });
+
+    function initStaffOrLoginEntry() {
+      const savedRole = getValidStaffSession24h();
+      if (savedRole) {
+        appState.currentUser = savedRole;
+        enterDashboardView();
+      } else {
+        updateLoginCredentialField();
+      }
+    }
 
     // =========================================================
     // LOGIKA DETEKSI & PENCARIAN UNIT
