@@ -6537,20 +6537,20 @@
     }
 
     async function stopScanner() {
-  if (html5QrCode && isScanning) {
-    try {
-      await html5QrCode.stop();
-      html5QrCode.clear();
-    } catch (e) {
-      // Abaikan jika kamera sudah berhenti
-    }
-    isScanning = false;
+      if (html5QrCode && isScanning) {
+        try {
+          await html5QrCode.stop();
+          html5QrCode.clear();
+        } catch (e) {
+          // Abaikan jika kamera sudah berhenti
+        }
+        isScanning = false;
       }
     }
 
-    // Otomatis mulai kamera jika dibuka di HP
+    // Otomatis aktifkan listener Enter jika #manualInput ada di halaman
     window.addEventListener('load', () => {
-      // document.getElementById('manualInput').addEventListener('keydown', (e) => {
+      document.getElementById('manualInput')?.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') lookupManual();
       });
     });
