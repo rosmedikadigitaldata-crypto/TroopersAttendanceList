@@ -26,7 +26,7 @@
 
   // Opsional: isi URL publik GitHub Pages Anda (contoh: 'https://username.github.io/nama-repo/')
   // Biarkan kosong ('') agar otomatis mengikuti domain halaman aktif.
-  const PUBLIC_FRONTEND_URL = '';
+  const PUBLIC_FRONTEND_URL = 'https://rosmedikadigitaldata-crypto.github.io/TroopersAttendanceList/';
 
   const isPlaceholder = /GANTI_DENGAN|PASTE_URL|YOUR_GAS_URL/i.test(GAS_WEB_APP_URL);
   if (GAS_WEB_APP_URL && !isPlaceholder && /^https?:\/\//i.test(GAS_WEB_APP_URL.trim())) {
