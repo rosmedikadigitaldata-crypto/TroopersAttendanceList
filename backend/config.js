@@ -1,78 +1,138 @@
 /**
  * ============================================================================
- * KONFIGURASI KONEKSI FRONTEND (GITHUB PAGES) -> GOOGLE APPS SCRIPT (GAS)
+ * Konfigurasi URL Backend & Frontend — ROS Event Attendance & Logistics
  * ============================================================================
- * Panduan Pengisian:
- * 1. Deploy file `Code.gs` di https://script.google.com sebagai Web App:
- *    - Execute as: Me
- *    - Who has access: Anyone
- * 2. Salin URL Web App yang berakhiran `/exec`.
- * 3. Tempelkan URL tersebut ke `window.__ROS_BACKEND_URL__` di bawah ini.
- * 4. Commit & Push ke GitHub agar semua perangkat langsung tersambung.
- * ============================================================================
+ * File ini dimuat otomatis oleh index.html (lokasi utama: backend/config.js,
+ * dengan cadangan otomatis di root: config.js).
+ *
+ * Cara mengganti backend:
+ * Ubah nilai window.__ROS_BACKEND_URL__ di bawah ini dengan URL Web App
+ * Google Apps Script terbaru Anda yang berakhiran /exec.
  */
 
-  const PUBLIC_FRONTEND_URL = 'https://rosmedikadigitaldata-crypto.github.io/TroopersAttendanceList/';
-  const PUBLIC_FRONTEND_URL = '';
+(function () {
+  'use strict';
 
-  const isPlaceholder = /GANTI_DENGAN|PASTE_URL|YOUR_GAS_URL/i.test(GAS_WEB_APP_URL);
-  if (GAS_WEB_APP_URL && !isPlaceholder && /^https?:\/\//i.test(GAS_WEB_APP_URL.trim())) {
-    window.__ROS_BACKEND_URL__ = 'https://script.google.com/macros/s/AKfycby5H5G8RUhPuGw-cJFXR3wZE7wXv5DH1ulzgCy2FLX_ViPze-bd6h1rJSPbHAtlctBGOw/exec'.trim();
-    window.__ROS_BACKEND_URL__ = 'https://script.google.com/macros/s/AKfycby5H5G8RUhPuGw-cJFXR3wZE7wXv5DH1ulzgCy2FLX_ViPze-bd6h1rJSPbHAtlctBGOw/exec';
-
-/**
- * Menentukan URL publik frontend untuk QR Code Portal Peserta secara otomatis.
- * Mencegah error 404 akibat URL hardcoded yang berbeda huruf besar/kecil (mis. /Ros/ vs /ros/),
- * berbeda nama repository, atau berbeda domain hosting (GitHub Pages / Vercel / localhost).
- */
-window.__ROS_FRONTEND_URL__ = (function () {
-  // Isi MANUAL_FRONTEND_URL hanya jika ingin memaksa domain publik tertentu (mis. saat diakses dari file://).
-  // Biarkan kosong ('') agar otomatis mengikuti alamat halaman index.html yang sedang aktif.
-  var MANUAL_FRONTEND_URL = '';
-  var FALLBACK_FRONTEND_URL = 'https://teamros08.github.io/Ros/';
-
-  try {
-    // 1. Prioritaskan URL manual apabila sudah diisi dengan URL HTTP/HTTPS yang valid.
-    var manual = String(MANUAL_FRONTEND_URL || '').trim();
-    if (manual && /^https?:\/\//i.test(manual)) {
-      return manual.replace(/#.*$/, '').replace(/\?.*$/, '');
-    }
-
-    // 2. Deteksi otomatis dari window.location jika tidak berada di dalam sandbox Google Apps Script.
-    if (typeof window !== 'undefined' && window.location) {
-      var loc = window.location;
-      var href = String(loc.href || '');
-      var origin = String(
-        loc.origin || (loc.protocol && loc.host ? loc.protocol + '//' + loc.host : '')
-      );
-      var pathname = String(loc.pathname || '/');
-      var isHttp = /^https?:\/\//i.test(href);
-      var isGasSandbox = /script\.google\.com|googleusercontent\.com/i.test(origin);
-
-      if (isHttp && origin && !isGasSandbox) {
-        // Jika config.js dimuat dari halaman .html lain (mis. database.html), arahkan ke index.html di folder yang sama.
-        if (/\.html?$/i.test(pathname) && !/\/index\.html?$/i.test(pathname)) {
-          pathname = pathname.replace(/[^/]*$/, 'index.html');
-        } else if (!pathname.endsWith('/') && !/\.html?$/i.test(pathname)) {
-          // Pastikan path direktori berakhiran "/" agar URL QR Code tidak salah resolve atau 404.
-          pathname = pathname + '/';
-        }
-        return origin + pathname;
-      }
-    }
-
-    // 3. Jika berjalan di dalam iframe Google Apps Script dan __ROS_APP_URL__ tersedia, gunakan URL tersebut.
-    if (
-      typeof window !== 'undefined' &&
-      window.__ROS_APP_URL__ &&
-      /^https?:\/\//i.test(String(window.__ROS_APP_URL__))
-    ) {
-      return String(window.__ROS_APP_URL__).trim().replace(/#.*$/, '').replace(/\?.*$/, '');
-    }
-  } catch (err) {
-    console.warn('[ROS config] Gagal mendeteksi URL frontend otomatis:', err);
+  // Pastikan skrip hanya mengakses objek window saat berjalan di browser.
+  if (typeof window === 'undefined') {
+    return;
   }
 
-  // 4. Fallback terakhir (mis. ketika index.html dibuka lewat protokol lokal file://).
-  return FALLBACK_FRONTEND_URL;
+  /**
+   * 1. URL Backend Google Apps Script Web App (/exec)
+   * Ganti nilai ini jika Anda membuat deployment Web App baru.
+   */
+  var BACKEND_EXEC_URL = 'https://script.google.com/macros/s/AKfycby5H5G8RUhPuGw-cJFXR3wZE7wXv5DH1ulzgCy2FLX_ViPze-bd6h1rJSPbHAtlctBGOw/exec';
+
+  try {
+    var cleanBackendUrl = String(BACKEND_EXEC_URL || '').trim();
+    window.__ROS_BACKEND_URL__ = cleanBackendUrl;
+
+    // Peringatan ringan di console apabila URL backend masih kosong/placeholder.
+    if (
+      !cleanBackendUrl ||
+      !/^https?:\/\//i.test(cleanBackendUrl) ||
+      /GANTI_DENGAN_DEPLOYMENT_ID|YOUR_DEPLOYMENT_ID|PLACEHOLDER/i.test(cleanBackendUrl)
+    ) {
+      console.warn('[ROS config] window.__ROS_BACKEND_URL__ belum berisi URL /exec Google Apps Script yang valid.');
+    }
+  } catch (backendErr) {
+    console.warn('[ROS config] Gagal menetapkan URL backend:', backendErr);
+    window.__ROS_BACKEND_URL__ = BACKEND_EXEC_URL;
+  }
+
+  /**
+   * 2. URL Publik Frontend untuk QR Code Portal Peserta
+   * Terdeteksi otomatis dari alamat halaman aktif untuk mencegah error 404
+   * akibat perbedaan huruf besar/kecil (mis. /Ros/ vs /ros/), nama repo,
+   * atau pergantian domain hosting (GitHub Pages / Vercel / localhost).
+   */
+  var MANUAL_FRONTEND_URL = ''; // Isi hanya jika ingin memaksa domain publik tertentu.
+  var FALLBACK_FRONTEND_URL = 'https://teamros08.github.io/Ros/';
+
+  /**
+   * Menormalisasi URL publik frontend non-GAS agar selalu mengarah ke root folder
+   * (berakhiran "/") atau file index.html yang tepat.
+   */
+  function normalizePublicFrontendUrl(rawUrl) {
+    var clean = String(rawUrl || '').trim();
+    if (
+      !clean ||
+      !/^https?:\/\//i.test(clean) ||
+      /script\.google\.com|googleusercontent\.com/i.test(clean)
+    ) {
+      return '';
+    }
+
+    // Hapus query string dan hash agar URL dasar QR tetap bersih.
+    clean = clean.replace(/#.*$/, '').replace(/\?.*$/, '');
+
+    try {
+      var parsed = new URL(clean);
+      var pathname = String(parsed.pathname || '/');
+
+      // Jika diakses dari halaman .html lain (mis. database.html), arahkan ke index.html.
+      if (/\.html?$/i.test(pathname) && !/\/index\.html?$/i.test(pathname)) {
+        pathname = pathname.replace(/[^/]*$/, 'index.html');
+      } else if (!pathname.endsWith('/') && !/\.html?$/i.test(pathname)) {
+        // Pastikan path direktori berakhiran "/" agar QR tidak gagal resolve.
+        pathname = pathname + '/';
+      }
+
+      return parsed.origin + pathname;
+    } catch (urlErr) {
+      // Cadangan berbasis regex untuk browser lama yang tidak mendukung new URL().
+      var pathPart = clean.replace(/^https?:\/\/[^/]+/, '');
+      if (/\.html?$/i.test(pathPart) && !/\/index\.html?$/i.test(pathPart)) {
+        return clean.replace(/[^/]*$/, 'index.html');
+      }
+      if (!/\/$/.test(clean) && !/\.html?$/i.test(pathPart)) {
+        return clean + '/';
+      }
+      return clean;
+    }
+  }
+
+  window.__ROS_FRONTEND_URL__ = (function () {
+    try {
+      // Prioritas 1: URL manual apabila diisi oleh admin.
+      var normalizedManual = normalizePublicFrontendUrl(MANUAL_FRONTEND_URL);
+      if (normalizedManual) {
+        return normalizedManual;
+      }
+
+      // Prioritas 2: Deteksi otomatis dari window.location jika bukan sandbox GAS / file://.
+      if (window.location) {
+        var href = String(window.location.href || '');
+        var origin = String(
+          window.location.origin ||
+            (window.location.protocol && window.location.host
+              ? window.location.protocol + '//' + window.location.host
+              : '')
+        );
+        var pathname = String(window.location.pathname || '/');
+        var isHttp = /^https?:\/\//i.test(href);
+        var hasValidOrigin = Boolean(origin) && origin !== 'null';
+        var isGasSandbox = /script\.google\.com|googleusercontent\.com/i.test(origin);
+
+        if (isHttp && hasValidOrigin && !isGasSandbox) {
+          var normalizedCurrent = normalizePublicFrontendUrl(origin + pathname);
+          if (normalizedCurrent) {
+            return normalizedCurrent;
+          }
+        }
+      }
+
+      // Prioritas 3: Gunakan __ROS_APP_URL__ jika dijalankan dari dalam iframe Google Apps Script.
+      var gasAppUrl = String(window.__ROS_APP_URL__ || '').trim();
+      if (gasAppUrl && /^https?:\/\//i.test(gasAppUrl)) {
+        return gasAppUrl.replace(/#.*$/, '').replace(/\?.*$/, '');
+      }
+    } catch (err) {
+      console.warn('[ROS config] Gagal mendeteksi URL frontend otomatis:', err);
+    }
+
+    // Prioritas 4: Fallback terakhir (mis. ketika dibuka secara lokal via protokol file://).
+    return FALLBACK_FRONTEND_URL;
+  })();
 })();
