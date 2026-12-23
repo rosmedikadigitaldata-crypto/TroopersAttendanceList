@@ -13,4 +13,4 @@
  */
 
 window.ROS_BACKEND_URL = 'https://script.google.com/macros/s/AKfycby5H5G8RUhPuGw-cJFXR3wZE7wXv5DH1ulzgCy2FLX_ViPze-bd6h1rJSPbHAtlctBGOw/exec';
-window.ROS_FRONTEND_URL = 'https://teamros08.github.io/Ros/';
+window.ROS_FRONTEND_URL = '[https://teamros08.github.io/Ros/](https://teamros08.github.io/Ros/)';
