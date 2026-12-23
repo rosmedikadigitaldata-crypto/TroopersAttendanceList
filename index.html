@@ -487,8 +487,8 @@
               <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
               <span class="hidden sm:inline">Keluar</span>
             </button>
-            <!-- Tambahkan tombol navigasi ke database.html di header/menu index.html -->
-            <a href="database.html" target="_blank" class="px-3 py-2 rounded-xl bg-[#F09b49] hover:bg-[#e58a35] text-[#232b20] font-extrabold text-xs transition flex items-center gap-1.5">Buka Database Inventaris</a>
+            <!-- Tambahkan tombol navigasi ke database.html di header/menu index.html (hanya ROS00) -->
+            <a id="btn-open-database-inventaris" href="database.html" target="_blank" class="hidden px-3 py-2 rounded-xl bg-[#F09b49] hover:bg-[#e58a35] text-[#232b20] font-extrabold text-xs transition flex items-center gap-1.5">Buka Database Inventaris</a>
           </div>
         </div>
 
@@ -778,8 +778,8 @@
                     >
                       <i data-lucide="copy" class="w-3.5 h-3.5"></i>
                       <span>Salin Link</span>
-                    </button>
-                  </div>
+                <!-- Preview URL & Peringatan Konfigurasi QR -->
+                <div id="staff-qr-link-controls" class="hidden w-full max-w-[260px] space-y-2 text-center">
                   <p id="staff-qr-url-preview" class="text-[10px] font-mono text-slate-500 break-all line-clamp-2 px-1"></p>
                   <p id="staff-qr-backend-warning" class="hidden p-2 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-bold leading-snug">
                     URL backend di backend/config.js masih placeholder. Isi URL Web App /exec agar HP peserta dapat memuat daftar nama.
@@ -1418,9 +1418,6 @@
 
           <div id="peserta-portal-feedback" class="hidden p-3.5 rounded-2xl text-xs font-extrabold"></div>
 
-          <!-- Container GIF Penyambutan / Kepulangan Peserta (Muncul Setelah Berhasil Absen) -->
-          <div id="peserta-waiting-gif-container" class="hidden rounded-2xl bg-[#232b20] p-3 border border-[#F09b49]/40 shadow-lg flex items-center justify-center"></div>
-
           <button
             type="submit"
             id="btn-submit-peserta-portal"
@@ -1874,6 +1871,51 @@
           <div id="ht-tracker-session-logs" class="max-h-40 overflow-y-auto space-y-1.5 text-[11px] font-mono text-slate-600 bg-[#e2d6c6]/20 p-3 rounded-2xl border border-[#232b20]/10"></div>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL 12: POP-UP GIF PENYAMBUTAN / KEPULANGAN PESERTA                 -->
+  <!-- ===================================================================== -->
+  <div
+    id="peserta-waiting-gif-modal"
+    onclick="if (event.target === this) closePesertaWaitingGifModal()"
+    class="hidden fixed inset-0 z-[95] bg-[#232b20]/75 backdrop-blur-sm flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="peserta-waiting-gif-modal-title"
+  >
+    <div class="relative w-full max-w-sm rounded-3xl bg-[#232b20] border-2 border-[#F09b49]/70 shadow-2xl p-4 sm:p-5 space-y-3 smooth-panel-enter">
+      <div class="flex items-center justify-between gap-2">
+        <span
+          id="peserta-waiting-gif-modal-title"
+          class="px-3 py-1 rounded-full bg-[#F09b49]/20 border border-[#F09b49]/50 text-[#F09b49] text-[11px] font-extrabold uppercase tracking-wider"
+        >
+          Absen Datang Berhasil
+        </span>
+        <button
+          type="button"
+          onclick="closePesertaWaitingGifModal()"
+          aria-label="Tutup pop-up"
+          class="p-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white transition"
+        >
+          <svg viewBox="0 0 24 24" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Container GIF Penyambutan / Kepulangan Peserta (Muncul Sebagai Pop-up Setelah Berhasil Absen) -->
+      <div id="peserta-waiting-gif-container" class="rounded-2xl bg-[#232b20] p-2 border border-[#F09b49]/35 flex items-center justify-center"></div>
+
+      <button
+        type="button"
+        onclick="closePesertaWaitingGifModal()"
+        class="w-full py-2.5 px-4 rounded-xl bg-[#F09b49] hover:bg-[#e58a35] active:scale-[0.99] text-[#232b20] text-xs font-extrabold transition shadow"
+      >
+        Tutup
+      </button>
     </div>
   </div>
 
@@ -3294,6 +3336,7 @@
       document.getElementById('staff-realtime-event-bar')?.classList.toggle('hidden', isRos0);
       document.getElementById('ros0-meal-livecount-wrapper')?.classList.toggle('hidden', !isRos0);
       document.getElementById('btn-export-rekap')?.classList.toggle('hidden', !isRos0);
+      document.getElementById('btn-open-database-inventaris')?.classList.toggle('hidden', !isRos0);
       document.getElementById('btn-open-add-participant')?.classList.toggle('hidden', !isRos0);
       document.getElementById('btn-open-delete-all-participants')?.classList.toggle('hidden', !isRos0);
       document.getElementById('consumption-action-col-header')?.classList.remove('hidden');
@@ -3377,6 +3420,7 @@
       const isEnded = Boolean(evt && evt.isEnded);
 
       document.getElementById('btn-export-rekap')?.classList.toggle('hidden', !isRos0);
+      document.getElementById('btn-open-database-inventaris')?.classList.toggle('hidden', !isRos0);
       document.getElementById('btn-open-add-participant')?.classList.toggle('hidden', !isRos0);
       document.getElementById('btn-open-delete-all-participants')?.classList.toggle('hidden', !isRos0 || !(appState.participants && appState.participants.length));
 
@@ -5059,7 +5103,615 @@
       if (line) ctx.fillText(line, x, cy);
     }
 
-    function exportAttendanceRecordPng() {
+    // Flag pengunci agar klik ganda tidak memicu unduhan ganda bersamaan
+    let isExportingAttendancePng = false;
+
+    /**
+     * Format timestamp footer sesuai template: "DD/MM/YYYY, HH.MM.SS WIB".
+     */
+    function formatAttendanceDownloadTimestamp(dateObj = new Date()) {
+      try {
+        const parts = new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Asia/Jakarta',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false
+        }).formatToParts(dateObj);
+        const map = {};
+        parts.forEach((pt) => { map[pt.type] = pt.value; });
+        const hh = map.hour === '24' ? '00' : (map.hour || '00');
+        return `${map.day || '01'}/${map.month || '01'}/${map.year || '2026'}, ${hh}.${map.minute || '00'}.${map.second || '00'} WIB`;
+      } catch (e) {
+        const dd = String(dateObj.getDate()).padStart(2, '0');
+        const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const yyyy = dateObj.getFullYear();
+        const hh = String(dateObj.getHours()).padStart(2, '0');
+        const mi = String(dateObj.getMinutes()).padStart(2, '0');
+        const ss = String(dateObj.getSeconds()).padStart(2, '0');
+        return `${dd}/${mm}/${yyyy}, ${hh}.${mi}.${ss} WIB`;
+      }
+    }
+
+    /**
+     * SVG Logo ROS gaya retro 3D Holmes tanpa elemen <use> agar aman di-render
+     * ke HTML5 Canvas pada semua browser (Chrome, Safari, Firefox, Mobile).
+     */
+    function buildRosLogoExportSvg() {
+      const rosPaths = `
+        <path d="M18 14 H90 C114 14 123 26 123 42 C123 55 115 64 101 67 L125 98 H89 L68 69 H52 V98 H18 Z"/>
+        <path d="M188 14 C222 14 240 30 240 56 C240 82 222 98 188 98 C154 98 136 82 136 56 C136 30 154 14 188 14 Z"/>
+        <path d="M350 14 H288 C264 14 254 25 254 41 C254 57 264 67 288 67 H316 C321 67 323 69 323 72 C323 75 321 77 315 77 H254 V98 H318 C342 98 352 87 352 71 C352 55 342 45 318 45 H290 C285 45 283 43 283 40 C283 37 285 35 291 35 H350 Z"/>
+      `;
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -2 384 126" width="384" height="126">
+          <defs>
+            <linearGradient id="rosExportGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#F24478"/>
+              <stop offset="100%" stop-color="#DF2B61"/>
+            </linearGradient>
+          </defs>
+          <g transform="translate(13, 13)" fill="#141414" stroke="#141414" stroke-width="14" stroke-linejoin="round" opacity="0.22">${rosPaths}</g>
+          <g transform="translate(9, 9)" fill="#141414" stroke="#141414" stroke-width="14" stroke-linejoin="round">${rosPaths}</g>
+          <g transform="translate(6, 6)" fill="#141414" stroke="#141414" stroke-width="14" stroke-linejoin="round">${rosPaths}</g>
+          <g transform="translate(3, 3)" fill="#141414" stroke="#141414" stroke-width="14" stroke-linejoin="round">${rosPaths}</g>
+          <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="9" stroke-linejoin="round">${rosPaths}</g>
+          <g fill="none" stroke="#141414" stroke-width="2.5" stroke-linejoin="round">${rosPaths}</g>
+          <g fill="url(#rosExportGrad)">${rosPaths}</g>
+          <circle cx="74" cy="41" r="7.5" fill="#FFFFFF"/>
+          <circle cx="74" cy="41" r="4.2" fill="#141414"/>
+          <circle cx="188" cy="56" r="7.5" fill="#FFFFFF"/>
+          <circle cx="188" cy="56" r="4.2" fill="#141414"/>
+        </svg>
+      `;
+    }
+
+    /**
+     * Ilustrasi vektor editorial flat karakter memegang clipboard/binder miring
+     * di pojok kanan atas Attendance Record (serupa file contoh pengguna).
+     */
+    function buildAttendanceIllustrationSvg() {
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 220" width="260" height="220">
+          <!-- Rambut keriting belakang -->
+          <path d="M98 30 C112 18 134 20 144 34 C156 38 164 52 162 68 C166 80 164 96 156 108 L78 166 C66 168 54 158 54 146 C42 138 42 120 52 110 C46 98 50 82 62 76 C60 60 72 44 86 42 C88 34 92 32 98 30 Z" fill="#141414"/>
+          <!-- Highlight halus ikal rambut -->
+          <path d="M74 62 C68 68 66 76 70 84" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" opacity="0.8"/>
+          <path d="M62 116 C56 124 58 134 64 140" fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" opacity="0.8"/>
+
+          <!-- Lengan belakang kanan memeluk binder -->
+          <path d="M192 178 C218 166 238 144 238 122 C238 106 226 98 214 102 L198 112 L192 178 Z" fill="#CEC6B8" stroke="#141414" stroke-width="3.8" stroke-linejoin="round"/>
+
+          <!-- Badan / sweater abu hangat -->
+          <path d="M84 214 C72 176 72 138 86 118 C96 104 114 98 134 100 C158 102 182 116 196 138 C210 160 218 188 218 214 Z" fill="#CFC7B8" stroke="#141414" stroke-width="4" stroke-linejoin="round"/>
+
+          <!-- Leher -->
+          <path d="M113 88 L112 108 C119 116 134 116 142 108 L140 88 Z" fill="#FFFFFF" stroke="#141414" stroke-width="3.6" stroke-linejoin="round"/>
+
+          <!-- Kepala & Wajah menghadap kanan -->
+          <path d="M104 68 C104 48 116 36 132 36 C148 36 158 48 158 66 C158 84 147 96 131 96 C116 96 104 86 104 68 Z" fill="#FFFFFF" stroke="#141414" stroke-width="3.8" stroke-linejoin="round"/>
+          <!-- Telinga kiri -->
+          <path d="M104 66 C96 66 96 78 104 78" fill="#FFFFFF" stroke="#141414" stroke-width="3.4" stroke-linecap="round"/>
+          <!-- Poni rambut depan -->
+          <path d="M102 64 C106 42 126 32 146 38 C154 41 158 48 156 56 C148 48 138 46 126 50 C116 54 110 62 106 72 Z" fill="#141414"/>
+
+          <!-- Mata, hidung, dan senyum ceria -->
+          <circle cx="127" cy="67" r="3.1" fill="#141414"/>
+          <circle cx="143" cy="66" r="3.1" fill="#141414"/>
+          <path d="M137 72 Q141 76 136 78" fill="none" stroke="#141414" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M126 83 Q136 91 146 82" fill="none" stroke="#141414" stroke-width="2.8" stroke-linecap="round"/>
+
+          <!-- Binder / Clipboard miring -->
+          <g transform="translate(184, 126) rotate(-11)">
+            <!-- Cover belakang tebal & sisi kanan hitam -->
+            <rect x="-34" y="-56" width="84" height="106" rx="3" fill="#141414"/>
+            <!-- Aksen ketebalan lembaran kertas putih di sisi kanan -->
+            <path d="M36 -50 L44 -50 L44 44 L36 44 Z" fill="#F2EFE9"/>
+            <line x1="40" y1="-50" x2="40" y2="44" stroke="#141414" stroke-width="1.6"/>
+            <!-- Halaman depan putih -->
+            <rect x="-42" y="-52" width="76" height="102" rx="2" fill="#FFFFFF" stroke="#141414" stroke-width="3.6" stroke-linejoin="round"/>
+            <!-- Baris garis catatan pada dokumen -->
+            <line x1="-26" y1="-28" x2="18" y2="-28" stroke="#1F2420" stroke-width="3.2" stroke-linecap="round"/>
+            <line x1="-26" y1="-10" x2="18" y2="-10" stroke="#1F2420" stroke-width="2.6" stroke-linecap="round"/>
+            <line x1="-26" y1="8" x2="18" y2="8" stroke="#1F2420" stroke-width="2.6" stroke-linecap="round"/>
+            <line x1="-26" y1="26" x2="4" y2="26" stroke="#1F2420" stroke-width="2.6" stroke-linecap="round"/>
+          </g>
+
+          <!-- Lengan depan kiri menyangga bagian bawah dokumen -->
+          <path d="M88 214 C96 184 128 164 176 156 L186 176 C158 188 136 200 128 214 Z" fill="#CFC7B8" stroke="#141414" stroke-width="3.8" stroke-linejoin="round"/>
+          <!-- Tangan depan kiri memegang tepi binder -->
+          <path d="M174 156 C188 150 200 156 198 166 C196 174 186 178 176 176 Z" fill="#FFFFFF" stroke="#141414" stroke-width="3.2" stroke-linejoin="round"/>
+          <!-- Garis penutup bawah sweater agar rapi -->
+          <line x1="80" y1="214" x2="220" y2="214" stroke="#141414" stroke-width="4" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    /**
+     * Memuat string SVG menjadi Image dengan aman tanpa menyebabkan error atau taint canvas.
+     */
+    function loadSvgStringAsImage(svgMarkup, timeoutMs = 1500) {
+      return new Promise((resolve) => {
+        let settled = false;
+        let blobUrl = '';
+        const finish = (img) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (blobUrl) {
+            try { URL.revokeObjectURL(blobUrl); } catch (e) {}
+            blobUrl = '';
+          }
+          resolve(img || null);
+        };
+        const timer = setTimeout(() => finish(null), timeoutMs);
+
+        try {
+          const img = new Image();
+          img.onload = () => finish(img);
+          img.onerror = () => {
+            // Cadangan data URI apabila Blob URL ditolak di webview tertentu
+            try {
+              const fallbackImg = new Image();
+              fallbackImg.onload = () => finish(fallbackImg);
+              fallbackImg.onerror = () => finish(null);
+              fallbackImg.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
+            } catch (e) {
+              finish(null);
+            }
+          };
+          if (typeof Blob !== 'undefined' && typeof URL !== 'undefined' && URL.createObjectURL) {
+            const blob = new Blob([svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+            blobUrl = URL.createObjectURL(blob);
+            img.src = blobUrl;
+          } else {
+            img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup)}`;
+          }
+        } catch (err) {
+          finish(null);
+        }
+      });
+    }
+
+    /**
+     * Fallback vektor langsung jika gambar SVG ROS gagal di-decode.
+     */
+    function drawRosLogoCanvasFallback(ctx, x, y, h) {
+      ctx.save();
+      ctx.font = `900 ${Math.round(h * 0.92)}px "Rubik", "Plus Jakarta Sans", Arial, sans-serif`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#141414';
+      ctx.fillText('ROS', x + 3, y + 3);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.strokeText('ROS', x, y);
+      ctx.fillStyle = '#DF2B61';
+      ctx.fillText('ROS', x, y);
+      ctx.restore();
+    }
+
+    /**
+     * Menuliskan teks agar selalu muat rapi di dalam lebar kolom tanpa memotong batas sel.
+     */
+    function drawFittedCellText(ctx, text, x, y, maxWidth, baseSize, minSize, weight, family, align = 'left', color = '#1E1E1E') {
+      const content = String(text ?? '');
+      let size = baseSize;
+      ctx.save();
+      ctx.textAlign = align;
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = color;
+      while (size > minSize) {
+        ctx.font = `${weight} ${size}px ${family}`;
+        if (ctx.measureText(content).width <= maxWidth) break;
+        size -= 0.5;
+      }
+      ctx.font = `${weight} ${size}px ${family}`;
+      let display = content;
+      if (ctx.measureText(display).width > maxWidth && display.length > 3) {
+        while (display.length > 1 && ctx.measureText(`${display}…`).width > maxWidth) {
+          display = display.slice(0, -1);
+        }
+        display = `${display}…`;
+      }
+      ctx.fillText(display, x, y);
+      ctx.restore();
+    }
+
+    /**
+     * Menggambar kotak checkbox tajam sesuai template Attendance Record.
+     */
+    function drawAttendanceCheckboxCell(ctx, x, y, size, isChecked) {
+      ctx.save();
+      drawRoundedRectCanvas(ctx, x, y, size, size, 2);
+      if (isChecked) {
+        ctx.fillStyle = '#232B20';
+        ctx.fill();
+        ctx.strokeStyle = '#232B20';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x + size * 0.22, y + size * 0.52);
+        ctx.lineTo(x + size * 0.43, y + size * 0.74);
+        ctx.lineTo(x + size * 0.80, y + size * 0.28);
+        ctx.strokeStyle = '#F09B49';
+        ctx.lineWidth = 2.4;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.strokeStyle = '#1E1E1E';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    /**
+     * Merender 1 halaman Attendance Record ke dalam elemen <canvas>.
+     */
+    function renderAttendanceRecordPageCanvas({
+      evt,
+      pageItems,
+      pageNum,
+      totalPages,
+      startNo,
+      endNo,
+      totalParticipants,
+      totalDatang,
+      totalPulang,
+      profStatsMap,
+      downloadedAt,
+      rosLogoImg,
+      illustrationImg,
+      forcedScale
+    }) {
+      const canvasW = 932;
+      const padX = 36;
+      const tableW = canvasW - padX * 2; // 860 px
+      const headerH = 262;
+      const tableHeadH = 38;
+      const groupH = 30;
+      const rowH = 39;
+      const footerH = 54;
+
+      const bodyItems = [];
+      let prevProf = null;
+      pageItems.forEach((entry) => {
+        if (entry.profName !== prevProf) {
+          prevProf = entry.profName;
+          bodyItems.push({
+            kind: 'group',
+            profName: entry.profName,
+            stats: profStatsMap.get(entry.profName) || { total: 0, datang: 0, pulang: 0 }
+          });
+        }
+        bodyItems.push({ kind: 'row', no: entry.no, data: entry.data });
+      });
+
+      const totalBodyH = bodyItems.reduce((sum, item) => sum + (item.kind === 'group' ? groupH : rowH), 0);
+      const canvasH = headerH + tableHeadH + totalBodyH + footerH;
+
+      // Batasi skala canvas secara aman di perangkat seluler / iOS Safari agar tidak error
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent || '');
+      let scale = typeof forcedScale === 'number' ? forcedScale : 2;
+      const maxDim = isIOS ? 4096 : 8192;
+      const maxArea = 16000000;
+      if (canvasH * scale > maxDim) scale = Math.max(1, maxDim / canvasH);
+      if (canvasW * scale > maxDim) scale = Math.min(scale, Math.max(1, maxDim / canvasW));
+      if (canvasW * scale * canvasH * scale > maxArea) {
+        scale = Math.min(scale, Math.max(1, Math.sqrt(maxArea / (canvasW * canvasH))));
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(canvasW * scale);
+      canvas.height = Math.round(canvasH * scale);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Context canvas 2D tidak tersedia pada browser ini.');
+      ctx.scale(scale, scale);
+
+      const fontSans = '"Plus Jakarta Sans", Arial, sans-serif';
+      const fontMono = '"JetBrains Mono", "Courier New", monospace';
+
+      // Background halaman krem hangat bersih
+      ctx.fillStyle = '#FAF8F4';
+      ctx.fillRect(0, 0, canvasW, canvasH);
+
+      // -------------------------------------------------------------------
+      // 1. HEADER KIRI: LOGO ROS, JUDUL "attendance record", TABEL METADATA
+      // -------------------------------------------------------------------
+      if (rosLogoImg) {
+        ctx.drawImage(rosLogoImg, padX, 24, 90, 30);
+      } else {
+        drawRosLogoCanvasFallback(ctx, padX, 24, 30);
+      }
+
+      ctx.save();
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#181818';
+      ctx.font = `800 44px ${fontSans}`;
+      ctx.fillText('attendance', padX, 58);
+      ctx.fillText('record', padX, 100);
+      ctx.restore();
+
+      // Tabel Metadata 3 Baris (EVENT | DATE | HALAMAN)
+      const metaX = padX;
+      const metaY = 158;
+      const metaLabelW = 96;
+      const metaValW = 368;
+      const metaRowH = 27;
+      const metaRows = [
+        { label: 'EVENT', value: `${String(evt.name || '-').trim()} • ${String(evt.location || '-').trim()}` },
+        { label: 'DATE', value: String(evt.date || '-').trim() || '-' },
+        { label: 'HALAMAN', value: `${pageNum} / ${totalPages} (Peserta No. ${startNo} - ${endNo} dari ${totalParticipants})` }
+      ];
+
+      metaRows.forEach((mr, i) => {
+        const ry = metaY + i * metaRowH;
+        ctx.fillStyle = '#F5BC52';
+        ctx.fillRect(metaX, ry, metaLabelW, metaRowH);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(metaX + metaLabelW, ry, metaValW, metaRowH);
+
+        ctx.strokeStyle = '#1E1E1E';
+        ctx.lineWidth = 1.4;
+        ctx.strokeRect(metaX, ry, metaLabelW, metaRowH);
+        ctx.strokeRect(metaX + metaLabelW, ry, metaValW, metaRowH);
+
+        drawFittedCellText(ctx, mr.label, metaX + 10, ry + metaRowH / 2 + 0.5, metaLabelW - 18, 10.5, 8.5, '800', fontSans, 'left', '#181818');
+        drawFittedCellText(ctx, mr.value, metaX + metaLabelW + 10, ry + metaRowH / 2 + 0.5, metaValW - 18, 11, 8.5, '700', fontSans, 'left', '#181818');
+      });
+
+      // -------------------------------------------------------------------
+      // 2. HEADER KANAN: ILUSTRASI KARAKTER MEMEGANG CLIPBOARD
+      // -------------------------------------------------------------------
+      if (illustrationImg) {
+        const illW = 248;
+        const illH = 210;
+        ctx.drawImage(illustrationImg, canvasW - padX - illW + 6, 30, illW, illH);
+      }
+
+      // -------------------------------------------------------------------
+      // 3. TABEL UTAMA (5 KOLOM, GARIS TAJAM, HEADER KUNING AMBER)
+      // -------------------------------------------------------------------
+      const tableY = headerH;
+      const cols = [
+        { label: 'NO', w: 44, align: 'center' },
+        { label: 'NAMA LENGKAP', w: 256, align: 'left' },
+        { label: 'PROFESI', w: 160, align: 'left' },
+        { label: 'ABSEN DATANG (CHECKLIST & WAKTU)', w: 200, align: 'left' },
+        { label: 'ABSEN PULANG (CHECKLIST & WAKTU)', w: 200, align: 'left' }
+      ];
+
+      // Header kuning amber
+      ctx.fillStyle = '#F5BC52';
+      ctx.fillRect(padX, tableY, tableW, tableHeadH);
+
+      let cx = padX;
+      cols.forEach((col) => {
+        ctx.strokeStyle = '#1E1E1E';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(cx, tableY, col.w, tableHeadH);
+
+        const textX = col.align === 'center' ? cx + col.w / 2 : cx + 10;
+        drawFittedCellText(
+          ctx,
+          col.label,
+          textX,
+          tableY + tableHeadH / 2 + 0.5,
+          col.w - 16,
+          9.5,
+          7.5,
+          '800',
+          fontSans,
+          col.align,
+          '#181818'
+        );
+        cx += col.w;
+      });
+
+      // Isi baris grup profesi dan peserta
+      let currentY = tableY + tableHeadH;
+      let stripeIdx = 0;
+
+      bodyItems.forEach((item) => {
+        if (item.kind === 'group') {
+          ctx.fillStyle = '#232B20';
+          ctx.fillRect(padX, currentY, tableW, groupH);
+          ctx.strokeStyle = '#1E1E1E';
+          ctx.lineWidth = 1.2;
+          ctx.strokeRect(padX, currentY, tableW, groupH);
+
+          drawFittedCellText(
+            ctx,
+            `PROFESI ${String(item.profName || '').toUpperCase()}`,
+            padX + 12,
+            currentY + groupH / 2 + 0.5,
+            tableW * 0.52,
+            10.5,
+            8.5,
+            '800',
+            fontSans,
+            'left',
+            '#F5BC52'
+          );
+
+          const st = item.stats;
+          drawFittedCellText(
+            ctx,
+            `${st.total} Peserta   •   Datang: ${st.datang}   •   Pulang: ${st.pulang}`,
+            padX + tableW - 12,
+            currentY + groupH / 2 + 0.5,
+            tableW * 0.45,
+            9.5,
+            8,
+            '700',
+            fontSans,
+            'right',
+            '#EFECE6'
+          );
+
+          currentY += groupH;
+          stripeIdx = 0;
+          return;
+        }
+
+        const p = item.data;
+        const rowBg = stripeIdx % 2 === 0 ? '#FFFFFF' : '#F4F1EA';
+        stripeIdx++;
+
+        ctx.fillStyle = rowBg;
+        ctx.fillRect(padX, currentY, tableW, rowH);
+
+        // Gambar garis batas tiap sel agar tajam seragam
+        let cellX = padX;
+        cols.forEach((col) => {
+          ctx.strokeStyle = '#232B20';
+          ctx.lineWidth = 1.05;
+          ctx.strokeRect(cellX, currentY, col.w, rowH);
+          cellX += col.w;
+        });
+
+        const midY = currentY + rowH / 2 + 0.5;
+        let colX = padX;
+
+        // Kolom 1: NO
+        drawFittedCellText(ctx, String(item.no), colX + cols[0].w / 2, midY, cols[0].w - 8, 10.5, 8.5, '700', fontMono, 'center', '#1E1E1E');
+        colX += cols[0].w;
+
+        // Kolom 2: NAMA LENGKAP
+        drawFittedCellText(ctx, String(p.name || '-'), colX + 10, midY, cols[1].w - 18, 10.5, 8, '700', fontSans, 'left', '#181818');
+        colX += cols[1].w;
+
+        // Kolom 3: PROFESI
+        drawFittedCellText(ctx, String(p.profession || '-'), colX + 10, midY, cols[2].w - 18, 10.5, 8, '600', fontSans, 'left', '#232B20');
+        colX += cols[2].w;
+
+        // Kolom 4: ABSEN DATANG (CHECKLIST & WAKTU)
+        const datangTxt = extractTimeOnlyForPng(p.datangAt);
+        const cbSize = 17;
+        const cbY = currentY + (rowH - cbSize) / 2;
+        drawAttendanceCheckboxCell(ctx, colX + 12, cbY, cbSize, Boolean(datangTxt));
+        drawFittedCellText(
+          ctx,
+          datangTxt ? `${datangTxt} WIB` : 'Belum',
+          colX + 12 + cbSize + 9,
+          midY,
+          cols[3].w - (cbSize + 30),
+          10.5,
+          8.5,
+          datangTxt ? '700' : '600',
+          fontSans,
+          'left',
+          datangTxt ? '#181818' : '#9CA3AF'
+        );
+        colX += cols[3].w;
+
+        // Kolom 5: ABSEN PULANG (CHECKLIST & WAKTU)
+        const pulangTxt = extractTimeOnlyForPng(p.pulangAt);
+        drawAttendanceCheckboxCell(ctx, colX + 12, cbY, cbSize, Boolean(pulangTxt));
+        drawFittedCellText(
+          ctx,
+          pulangTxt ? `${pulangTxt} WIB` : 'Belum',
+          colX + 12 + cbSize + 9,
+          midY,
+          cols[4].w - (cbSize + 30),
+          10.5,
+          8.5,
+          pulangTxt ? '700' : '600',
+          fontSans,
+          'left',
+          pulangTxt ? '#181818' : '#9CA3AF'
+        );
+
+        currentY += rowH;
+      });
+
+      // Garis bingkai luar tabel yang sedikit lebih tegas
+      ctx.strokeStyle = '#181818';
+      ctx.lineWidth = 1.6;
+      ctx.strokeRect(padX, tableY, tableW, tableHeadH + totalBodyH);
+
+      // -------------------------------------------------------------------
+      // 4. FOOTER HALAMAN
+      // -------------------------------------------------------------------
+      const footerY = tableY + tableHeadH + totalBodyH + 26;
+      const footerLeft = `Total Peserta: ${totalParticipants}  •  Hadir Datang: ${totalDatang}  •  Hadir Pulang: ${totalPulang}  |  Hal. ${pageNum}/${totalPages} (No. ${startNo}-${endNo})`;
+      const footerRight = `Downloaded: ${downloadedAt}`;
+
+      drawFittedCellText(ctx, footerLeft, padX, footerY, tableW * 0.66, 9.8, 8, '700', fontSans, 'left', '#232B20');
+      drawFittedCellText(ctx, footerRight, padX + tableW, footerY, tableW * 0.32, 9.8, 8, '600', fontSans, 'right', '#4B5563');
+
+      return canvas;
+    }
+
+    /**
+     * Mengunduh elemen canvas sebagai PNG secara aman dengan fallback toDataURL.
+     */
+    function downloadCanvasAsPngSafe(canvas, fileName) {
+      return new Promise((resolve, reject) => {
+        const triggerAnchor = (url, isBlob) => {
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          if (isBlob) {
+            setTimeout(() => {
+              try { URL.revokeObjectURL(url); } catch (e) {}
+            }, 4000);
+          }
+        };
+
+        try {
+          if (canvas && typeof canvas.toBlob === 'function') {
+            canvas.toBlob((blob) => {
+              if (blob) {
+                const blobUrl = URL.createObjectURL(blob);
+                triggerAnchor(blobUrl, true);
+                resolve(true);
+              } else {
+                try {
+                  const dataUrl = canvas.toDataURL('image/png');
+                  triggerAnchor(dataUrl, false);
+                  resolve(true);
+                } catch (err2) {
+                  reject(err2);
+                }
+              }
+            }, 'image/png');
+          } else {
+            const dataUrl = canvas.toDataURL('image/png');
+            triggerAnchor(dataUrl, false);
+            resolve(true);
+          }
+        } catch (err) {
+          try {
+            const dataUrl = canvas.toDataURL('image/png');
+            triggerAnchor(dataUrl, false);
+            resolve(true);
+          } catch (err2) {
+            reject(err2);
+          }
+        }
+      });
+    }
+
+    async function exportAttendanceRecordPng() {
+      if (isExportingAttendancePng) {
+        showToast('Sedang memproses unduhan Attendance Record...', 'info');
+        return;
+      }
+
       const evt = appState.activeEvent;
       if (!evt) {
         showToast('Pilih atau aktifkan event terlebih dahulu.', 'warning');
@@ -5072,301 +5724,124 @@
         return;
       }
 
-      // Kelompokkan & urutkan peserta berdasarkan PROFESSIONS_LIST (profesi lain diletakkan di akhir)
-      const groupedMap = new Map();
-      PROFESSIONS_LIST.forEach(prof => groupedMap.set(prof, []));
-      participants.forEach(p => {
-        const prof = String(p.profession || '').trim() || 'Lainnya';
-        if (!groupedMap.has(prof)) groupedMap.set(prof, []);
-        groupedMap.get(prof).push(p);
-      });
+      isExportingAttendancePng = true;
+      try {
+        // Pastikan font Google selesai dimuat (batas tunggu aman 1.2 detik agar tidak macet offline)
+        if (document.fonts && document.fonts.ready) {
+          await Promise.race([
+            document.fonts.ready.catch(() => {}),
+            new Promise((r) => setTimeout(r, 1200))
+          ]);
+        }
 
-      const renderItems = [];
-      let runningNo = 1;
-      groupedMap.forEach((list, profName) => {
-        if (!list.length) return;
-        list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id'));
-        renderItems.push({ kind: 'group', title: profName, count: list.length });
-        list.forEach(p => {
-          renderItems.push({ kind: 'row', no: runningNo++, data: p });
+        // Kelompokkan & urutkan peserta sesuai urutan PROFESSIONS_LIST lalu alfabetis
+        const groupedMap = new Map();
+        PROFESSIONS_LIST.forEach((prof) => groupedMap.set(prof, []));
+        participants.forEach((p) => {
+          const prof = String(p.profession || '').trim() || 'Lainnya';
+          if (!groupedMap.has(prof)) groupedMap.set(prof, []);
+          groupedMap.get(prof).push(p);
         });
-      });
 
-      const scale = 2;
-      const canvasW = 1120;
-      const padX = 48;
-      const tableW = canvasW - padX * 2;
-      const headerH = 268;
-      const tableHeadH = 44;
-      const groupH = 34;
-      const rowH = 38;
-      const footerH = 66;
-      const totalBodyH = renderItems.reduce((sum, item) => sum + (item.kind === 'group' ? groupH : rowH), 0);
-      const canvasH = headerH + tableHeadH + totalBodyH + footerH;
+        const sortedEntries = [];
+        const profStatsMap = new Map();
+        let runningNo = 1;
+        let totalDatang = 0;
+        let totalPulang = 0;
 
-      const canvas = document.createElement('canvas');
-      canvas.width = canvasW * scale;
-      canvas.height = canvasH * scale;
-      const ctx = canvas.getContext('2d');
-      ctx.scale(scale, scale);
+        groupedMap.forEach((list, profName) => {
+          if (!list.length) return;
+          list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base' }));
 
-      // Background dasar krem lembut sesuai tema gambar
-      ctx.fillStyle = '#F7F3EA';
-      ctx.fillRect(0, 0, canvasW, canvasH);
+          let dCount = 0;
+          let pCount = 0;
+          list.forEach((p) => {
+            if (extractTimeOnlyForPng(p.datangAt)) dCount++;
+            if (extractTimeOnlyForPng(p.pulangAt)) pCount++;
+          });
+          totalDatang += dCount;
+          totalPulang += pCount;
+          profStatsMap.set(profName, { total: list.length, datang: dCount, pulang: pCount });
 
-      // Aksen dekoratif lembut di bagian atas kanan & kiri
-      ctx.save();
-      ctx.fillStyle = '#E8DFCF';
-      ctx.beginPath();
-      ctx.arc(canvasW - 90, 40, 145, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+          list.forEach((p) => {
+            sortedEntries.push({ no: runningNo++, profName, data: p });
+          });
+        });
 
-      // Header Judul Utama
-      ctx.textBaseline = 'middle';
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#1E1E1E';
-      ctx.font = '800 30px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.fillText('ATTENDANCE RECORD', padX, 58);
+        const totalParticipants = sortedEntries.length;
+        const ROWS_PER_PAGE = 50;
+        const totalPages = Math.max(1, Math.ceil(totalParticipants / ROWS_PER_PAGE));
+        const downloadedAt = formatAttendanceDownloadTimestamp(new Date());
+        const safeName = String(evt.name || 'Event').trim().replace(/[^\w\-]+/g, '_').replace(/^_+|_+$/g, '') || 'Event';
 
-      // Garis aksen kecil kuning-emas di bawah judul
-      ctx.fillStyle = '#F5B841';
-      drawRoundedRectCanvas(ctx, padX, 82, 92, 6, 3);
-      ctx.fill();
+        // Muat SVG logo ROS dan ilustrasi karakter sekali untuk seluruh halaman
+        const [rosLogoImg, illustrationImg] = await Promise.all([
+          loadSvgStringAsImage(buildRosLogoExportSvg(), 1500),
+          loadSvgStringAsImage(buildAttendanceIllustrationSvg(), 1500)
+        ]);
 
-      // Kotak Ringkasan Metadata Event (2 kolom rapi)
-      const metaY = 104;
-      const metaH = 118;
-      ctx.fillStyle = '#EFE9DD';
-      drawRoundedRectCanvas(ctx, padX, metaY, tableW, metaH, 14);
-      ctx.fill();
-      ctx.strokeStyle = '#D5CCBC';
-      ctx.lineWidth = 1.5;
-      ctx.stroke();
+        for (let pageIdx = 0; pageIdx < totalPages; pageIdx++) {
+          const pageNum = pageIdx + 1;
+          const sliceStart = pageIdx * ROWS_PER_PAGE;
+          const sliceEnd = Math.min(totalParticipants, sliceStart + ROWS_PER_PAGE);
+          const pageItems = sortedEntries.slice(sliceStart, sliceEnd);
+          const startNo = sliceStart + 1;
+          const endNo = sliceEnd;
+          const fileName = `Attendance_Record_${safeName}_${evt.date || 'ROS'}_Hal_${pageNum}_dari_${totalPages}.png`;
 
-      const hadirCount = participants.filter(p => Boolean(p.datangAt)).length;
-      const pulangCount = participants.filter(p => Boolean(p.pulangAt)).length;
-      const colLeftX = padX + 24;
-      const colRightX = padX + tableW * 0.56;
-
-      // Label-label Metadata
-      ctx.font = '800 11px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.fillStyle = '#6B7280';
-      ctx.fillText('NAMA EVENT', colLeftX, metaY + 26);
-      ctx.fillText('TANGGAL EVENT', colLeftX, metaY + 76);
-      ctx.fillText('VENUE / LOKASI', colRightX, metaY + 26);
-      ctx.fillText('RINGKASAN KEHADIRAN', colRightX, metaY + 76);
-
-      ctx.font = '700 15px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.fillStyle = '#1E1E1E';
-      const eventNameText = String(evt.name || '-');
-      ctx.fillText(
-        eventNameText.length > 46 ? eventNameText.slice(0, 45) + '…' : eventNameText,
-        colLeftX,
-        metaY + 48
-      );
-      ctx.fillText(formatAttendanceDateLong(evt.date), colLeftX, metaY + 97);
-
-      const locText = String(evt.location || '-');
-      ctx.fillText(
-        locText.length > 40 ? locText.slice(0, 39) + '…' : locText,
-        colRightX,
-        metaY + 48
-      );
-      ctx.fillText(
-        `Total: ${participants.length}  •  Hadir: ${hadirCount}  •  Pulang: ${pulangCount}`,
-        colRightX,
-        metaY + 97
-      );
-
-      // Kolom Tabel: No | Nama Lengkap | Profesi | Waktu Datang | Waktu Pulang | Status
-      const tableY = headerH;
-      const cols = [
-        { label: 'No', w: 54, align: 'center' },
-        { label: 'Nama Lengkap', w: 340, align: 'left' },
-        { label: 'Profesi', w: 210, align: 'left' },
-        { label: 'Waktu Datang', w: 145, align: 'center' },
-        { label: 'Waktu Pulang', w: 145, align: 'center' },
-        { label: 'Status', w: tableW - (54 + 340 + 210 + 145 + 145), align: 'center' }
-      ];
-
-      // Header Tabel (Kuning Emas #F5B841)
-      ctx.fillStyle = '#F5B841';
-      drawRoundedRectCanvas(ctx, padX, tableY, tableW, tableHeadH, 10);
-      ctx.fill();
-      ctx.fillRect(padX, tableY + tableHeadH - 12, tableW, 12);
-
-      ctx.fillStyle = '#1E1E1E';
-      ctx.font = '800 13px "Plus Jakarta Sans", Arial, sans-serif';
-      let cursorX = padX;
-      cols.forEach((col) => {
-        ctx.textAlign = col.align;
-        const tx = col.align === 'center' ? cursorX + col.w / 2 : cursorX + 14;
-        ctx.fillText(col.label, tx, tableY + tableHeadH / 2 + 1);
-        cursorX += col.w;
-      });
-
-      // Baris Data Peserta Terbagi & Berurut Berdasarkan Profesi
-      let currentY = tableY + tableHeadH;
-      let stripeIdx = 0;
-      renderItems.forEach((item, idx) => {
-        const isLast = idx === renderItems.length - 1;
-
-        if (item.kind === 'group') {
-          ctx.fillStyle = '#232b20';
-          ctx.fillRect(padX, currentY, tableW, groupH);
-
-          ctx.textAlign = 'left';
-          ctx.fillStyle = '#F09b49';
-          ctx.font = '800 12px "Plus Jakarta Sans", Arial, sans-serif';
-          ctx.fillText(String(item.title || '').toUpperCase(), padX + 16, currentY + groupH / 2 + 0.5);
-
-          ctx.textAlign = 'right';
-          ctx.fillStyle = '#e2d6c6';
-          ctx.font = '700 11px "JetBrains Mono", monospace';
-          ctx.fillText(`${item.count} Peserta`, padX + tableW - 16, currentY + groupH / 2 + 0.5);
-
-          currentY += groupH;
-          stripeIdx = 0;
-          return;
-        }
-
-        const p = item.data;
-        const y = currentY;
-        ctx.fillStyle = stripeIdx % 2 === 0 ? '#FFFFFF' : '#FCF9F2';
-        stripeIdx++;
-
-        if (isLast) {
-          drawRoundedRectCanvas(ctx, padX, y, tableW, rowH, 10);
-          ctx.fill();
-          ctx.fillRect(padX, y, tableW, 10);
-        } else {
-          ctx.fillRect(padX, y, tableW, rowH);
-        }
-
-        // Garis tipis antar baris
-        if (!isLast) {
-          ctx.strokeStyle = '#E5DEC9';
-          ctx.lineWidth = 1;
-          ctx.beginPath();
-          ctx.moveTo(padX, y + rowH);
-          ctx.lineTo(padX + tableW, y + rowH);
-          ctx.stroke();
-        }
-
-        const datangTxt = extractTimeOnlyForPng(p.datangAt);
-        const pulangTxt = extractTimeOnlyForPng(p.pulangAt);
-        let statusLabel = 'Belum Hadir';
-        let statusBg = '#F1F5F9';
-        let statusFg = '#475569';
-
-        if (datangTxt && pulangTxt) {
-          statusLabel = 'Lengkap';
-          statusBg = '#DCFCE7';
-          statusFg = '#166534';
-        } else if (datangTxt) {
-          statusLabel = 'Hadir';
-          statusBg = '#FEF3C7';
-          statusFg = '#92400E';
-        }
-
-        let cx = padX;
-        // 1. No
-        ctx.textAlign = 'center';
-        ctx.fillStyle = '#475569';
-        ctx.font = '700 12px "JetBrains Mono", monospace';
-        ctx.fillText(String(item.no), cx + cols[0].w / 2, y + rowH / 2 + 1);
-        cx += cols[0].w;
-
-        // 2. Nama Lengkap
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#1E1E1E';
-        ctx.font = '700 12.5px "Plus Jakarta Sans", Arial, sans-serif';
-        const rawName = String(p.name || '-');
-        ctx.fillText(rawName.length > 38 ? rawName.slice(0, 37) + '…' : rawName, cx + 14, y + rowH / 2 + 1);
-        cx += cols[1].w;
-
-        // 3. Profesi
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#334155';
-        ctx.font = '600 12px "Plus Jakarta Sans", Arial, sans-serif';
-        const rawProf = String(p.profession || '-');
-        ctx.fillText(rawProf.length > 26 ? rawProf.slice(0, 25) + '…' : rawProf, cx + 14, y + rowH / 2 + 1);
-        cx += cols[2].w;
-
-        // 4. Waktu Datang
-        ctx.textAlign = 'center';
-        ctx.fillStyle = datangTxt ? '#1E1E1E' : '#94A3B8';
-        ctx.font = '700 12px "JetBrains Mono", monospace';
-        ctx.fillText(datangTxt || '-', cx + cols[3].w / 2, y + rowH / 2 + 1);
-        cx += cols[3].w;
-
-        // 5. Waktu Pulang
-        ctx.textAlign = 'center';
-        ctx.fillStyle = pulangTxt ? '#1E1E1E' : '#94A3B8';
-        ctx.font = '700 12px "JetBrains Mono", monospace';
-        ctx.fillText(pulangTxt || '-', cx + cols[4].w / 2, y + rowH / 2 + 1);
-        cx += cols[4].w;
-
-        // 6. Status Badge
-        const pillW = 92;
-        const pillH = 22;
-        const pillX = cx + (cols[5].w - pillW) / 2;
-        const pillY = y + (rowH - pillH) / 2;
-        ctx.fillStyle = statusBg;
-        drawRoundedRectCanvas(ctx, pillX, pillY, pillW, pillH, 11);
-        ctx.fill();
-        ctx.fillStyle = statusFg;
-        ctx.font = '800 10.5px "Plus Jakarta Sans", Arial, sans-serif';
-        ctx.fillText(statusLabel, cx + cols[5].w / 2, y + rowH / 2 + 0.5);
-
-        currentY += rowH;
-      });
-
-      // Border luar lembut mengelilingi tabel
-      const totalTableH = tableHeadH + totalBodyH;
-      ctx.strokeStyle = '#CFC5B2';
-      ctx.lineWidth = 1.5;
-      drawRoundedRectCanvas(ctx, padX, tableY, tableW, totalTableH, 10);
-      ctx.stroke();
-
-      // Footer
-      const footerY = tableY + totalTableH + 34;
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#6B7280';
-      ctx.font = '600 11px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.fillText(`Diekspor pada: ${formatTimestampWIB()}`, padX, footerY);
-
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#1E1E1E';
-      ctx.font = '800 11px "Plus Jakarta Sans", Arial, sans-serif';
-      ctx.fillText('ROS Event Attendance & Logistics', padX + tableW, footerY);
-
-      // Unduh file PNG
-      const safeName = String(evt.name || 'Event').replace(/[^\w\-]+/g, '_');
-      const fileName = `Attendance_Record_${safeName}_${evt.date || 'ROS'}.png`;
-      const triggerDownload = (url) => {
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = fileName;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        showToast('Attendance Record PNG berhasil diunduh.', 'success');
-      };
-
-      if (canvas.toBlob) {
-        canvas.toBlob((blob) => {
-          if (!blob) {
-            triggerDownload(canvas.toDataURL('image/png'));
-            return;
+          let canvas;
+          try {
+            canvas = renderAttendanceRecordPageCanvas({
+              evt,
+              pageItems,
+              pageNum,
+              totalPages,
+              startNo,
+              endNo,
+              totalParticipants,
+              totalDatang,
+              totalPulang,
+              profStatsMap,
+              downloadedAt,
+              rosLogoImg,
+              illustrationImg
+            });
+            await downloadCanvasAsPngSafe(canvas, fileName);
+          } catch (renderErr) {
+            // Cadangan skala 1x bila resolusi 2x melebihi memori perangkat pengguna
+            canvas = renderAttendanceRecordPageCanvas({
+              evt,
+              pageItems,
+              pageNum,
+              totalPages,
+              startNo,
+              endNo,
+              totalParticipants,
+              totalDatang,
+              totalPulang,
+              profStatsMap,
+              downloadedAt,
+              rosLogoImg,
+              illustrationImg,
+              forcedScale: 1
+            });
+            await downloadCanvasAsPngSafe(canvas, fileName);
           }
-          const blobUrl = URL.createObjectURL(blob);
-          triggerDownload(blobUrl);
-          setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
-        }, 'image/png');
-      } else {
-        triggerDownload(canvas.toDataURL('image/png'));
+
+          if (pageIdx < totalPages - 1) {
+            await new Promise((r) => setTimeout(r, 450));
+          }
+        }
+
+        if (totalPages > 1) {
+          showToast(`Attendance Record (${totalPages} halaman) berhasil diunduh.`, 'success');
+        } else {
+          showToast('Attendance Record PNG berhasil diunduh.', 'success');
+        }
+      } catch (err) {
+        showToast(err && err.message ? `Gagal mengunduh Attendance Record: ${err.message}` : 'Gagal mengunduh Attendance Record.', 'error');
+      } finally {
+        isExportingAttendancePng = false;
       }
     }
 
@@ -6831,21 +7306,51 @@
         }
       };
 
-      global.showPesertaWaitingGif = function (attendanceType) {
-        const container = document.getElementById('peserta-waiting-gif-container');
-        if (!container) return;
-        const label = String(attendanceType || 'DATANG').toUpperCase() === 'PULANG'
-          ? 'Get Home Safely'
-          : 'WELCOME';
-        container.classList.remove('hidden');
-        const ctrl = instanceMap.get(container);
-        if (ctrl) {
-          ctrl.setText(label);
-          ctrl.restart();
-        } else {
-          mount(container, { src: '83405.gif', text: label });
-        }
+      global.closePesertaWaitingGifModal = function () {
+        try {
+          const modal = document.getElementById('peserta-waiting-gif-modal');
+          if (modal) modal.classList.add('hidden');
+        } catch (err) {}
       };
+
+      global.showPesertaWaitingGif = function (attendanceType) {
+        try {
+          const modal = document.getElementById('peserta-waiting-gif-modal');
+          const titleEl = document.getElementById('peserta-waiting-gif-modal-title');
+          const container = document.getElementById('peserta-waiting-gif-container');
+          if (!container) return;
+
+          const isPulang = String(attendanceType || 'DATANG').toUpperCase() === 'PULANG';
+          const label = isPulang ? 'Get Home Safely' : 'WELCOME';
+
+          if (titleEl) {
+            titleEl.textContent = isPulang ? 'Absen Pulang Berhasil' : 'Absen Datang Berhasil';
+          }
+          if (modal) modal.classList.remove('hidden');
+          container.classList.remove('hidden');
+
+          const ctrl = instanceMap.get(container);
+          if (ctrl) {
+            ctrl.setText(label);
+            ctrl.restart();
+          } else {
+            mount(container, { src: '83405.gif', text: label });
+          }
+        } catch (err) {}
+      };
+
+      if (typeof document !== 'undefined') {
+        document.addEventListener('keydown', function (ev) {
+          try {
+            if (ev && ev.key === 'Escape') {
+              const modal = document.getElementById('peserta-waiting-gif-modal');
+              if (modal && !modal.classList.contains('hidden')) {
+                global.closePesertaWaitingGifModal();
+              }
+            }
+          } catch (err) {}
+        });
+      }
     })(typeof window !== 'undefined' ? window : this);
   </script>
 </body>
