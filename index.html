@@ -13,11 +13,33 @@
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
 
+  <!-- Deteksi rute Portal Peserta secara sinkron sebelum body di-render (mencegah tertahan di halaman Login) -->
+  <script>
+    (function () {
+      try {
+        var href = String(window.location.href || '');
+        var rawSearch = String(window.location.search || '');
+        var rawHash = String(window.location.hash || '');
+        var rawPath = String(window.location.pathname || '').trim().toLowerCase().replace(/\/+$/, '');
+        var combined = (rawSearch + '&' + rawHash + '&' + href).replace(/&amp;/gi, '&');
+        try { combined = combined + '&' + decodeURIComponent(rawSearch); } catch (e) {}
+        try { combined = combined + '&' + decodeURIComponent(rawHash); } catch (e) {}
+        try { combined = combined + '&' + decodeURIComponent(href); } catch (e) {}
+        var isPeserta =
+          /[?#&]page=peserta(?:[&#\/]|$)/i.test(combined) ||
+          /[?#&]page=portal(?:-peserta)?(?:[&#\/]|$)/i.test(combined) ||
+          /^[#]\/?(?:peserta|portal|portal-peserta)(?:[?\/]|$)/i.test(rawHash) ||
+          /(?:^|\/)(?:peserta|peserta\.html)$/i.test(rawPath) ||
+          /[?#&]eventid=[^&#]+/i.test(combined);
+        if (isPeserta) {
+          document.documentElement.classList.add('ros-peserta-route');
+        }
+      } catch (e) {}
+    })();
+  </script>
+
   <!-- Lucide Icons (Deferred agar tidak memblokir render awal) -->
   <script defer src="https://unpkg.com/lucide@latest"></script>
-
-  <!-- HTML5 QR & Barcode Scanner -->
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
   <script>
     tailwind.config = {
@@ -162,6 +184,13 @@
     body.peserta-light-mode .analog-clock-widget {
       backdrop-filter: none;
       background: #232b20;
+    }
+    html.ros-peserta-route #login-view,
+    html.ros-peserta-route #main-dashboard-view {
+      display: none !important;
+    }
+    html.ros-peserta-route #peserta-portal-view {
+      display: flex !important;
     }
   </style>
 </head>
@@ -722,11 +751,39 @@
                 </div>
               </div>
 
-              <div class="md:col-span-5 flex flex-col items-center justify-center">
+              <div class="md:col-span-5 flex flex-col items-center justify-center gap-3">
                 <div class="p-4 rounded-3xl bg-[#232b20] shadow-xl border-2 border-[#F09b49]">
-                  <div id="staff-qr-canvas-container" class="w-[188px] h-[188px] bg-white rounded-2xl flex items-center justify-center overflow-hidden p-2">
+                  <div id="staff-qr-canvas-container" class="w-[204px] h-[204px] bg-white rounded-2xl flex items-center justify-center overflow-hidden p-3">
                     <span class="text-xs text-slate-400 text-center">QR Code akan muncul saat event aktif.</span>
                   </div>
+                </div>
+
+                <!-- Preview URL & Aksi Cepat Uji Link QR -->
+                <div id="staff-qr-link-controls" class="hidden w-full max-w-[260px] space-y-2 text-center">
+                  <div class="flex items-center justify-center gap-2">
+                    <a
+                      id="staff-qr-open-link"
+                      href="#"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="flex-1 py-2 px-3 rounded-xl bg-[#232b20] hover:bg-[#192017] text-[#F09b49] text-[11px] font-extrabold transition inline-flex items-center justify-center gap-1.5 shadow"
+                    >
+                      <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                      <span>Buka Portal</span>
+                    </a>
+                    <button
+                      type="button"
+                      onclick="copyStaffQrLink()"
+                      class="flex-1 py-2 px-3 rounded-xl bg-[#e2d6c6]/70 hover:bg-[#e2d6c6] text-[#232b20] text-[11px] font-extrabold transition inline-flex items-center justify-center gap-1.5"
+                    >
+                      <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                      <span>Salin Link</span>
+                    </button>
+                  </div>
+                  <p id="staff-qr-url-preview" class="text-[10px] font-mono text-slate-500 break-all line-clamp-2 px-1"></p>
+                  <p id="staff-qr-backend-warning" class="hidden p-2 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-bold leading-snug">
+                    URL backend di backend/config.js masih placeholder. Isi URL Web App /exec agar HP peserta dapat memuat daftar nama.
+                  </p>
                 </div>
               </div>
             </div>
@@ -1939,31 +1996,62 @@
     // Contoh: 'https://script.google.com/macros/s/AKfycb.../exec' atau 'https://ros-backend.onrender.com/api'
     const DEFAULT_REMOTE_API_URL = '';
     // Opsional: URL publik GitHub Pages agar QR Code dari GAS juga mengarahkan peserta ke halaman HTTPS ber-kamera
-    // Contoh: 'https://username.github.io/ros-event-attendance-logistics/'
     const DEFAULT_FRONTEND_PUBLIC_URL = 'https://teamros08.github.io/Ros/';
 
-    // Memastikan string URL bukan nilai kosong atau teks placeholder template
-    function isConfiguredBackendUrl_(val) {
-      const clean = String(val || '').trim();
-      if (!clean) return false;
-      if (/GANTI_DENGAN|PASTE_URL|YOUR_GAS_URL/i.test(clean)) return false;
-      return clean.startsWith('https://') || clean.startsWith('http://') || clean.startsWith('/');
+    function isConfiguredBackendUrl_(url) {
+      const clean = String(url || '').trim();
+      if (!clean || !/^https?:\/\//i.test(clean)) return false;
+      if (/GANTI_DENGAN_DEPLOYMENT_ID|YOUR_DEPLOYMENT_ID|PLACEHOLDER/i.test(clean)) return false;
+      return true;
     }
 
-    // Memuat konfigurasi otomatis dari `/backend/config.js` saat di luar iframe Google Apps Script
-    function ensureBackendConfigLoaded() {
-      if (isGasEnvironment) return Promise.resolve();
-      if (isConfiguredBackendUrl_(window.__ROS_BACKEND_URL__)) return Promise.resolve();
-      if (isConfiguredBackendUrl_(DEFAULT_REMOTE_API_URL)) return Promise.resolve();
-
+    // Memuat satu script konfigurasi eksternal dengan batas waktu aman agar tidak macet di jaringan seluler
+    function loadConfigScriptOnce_(scriptUrl, timeoutMs = 5000) {
       return new Promise((resolve) => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve();
+        };
+        const timer = setTimeout(done, timeoutMs);
+
         const cfgScript = document.createElement('script');
-        cfgScript.src = './backend/config.js?v=' + Date.now();
+        cfgScript.src = scriptUrl;
         cfgScript.async = false;
-        cfgScript.onload = () => resolve();
-        cfgScript.onerror = () => resolve();
+        cfgScript.onload = done;
+        cfgScript.onerror = done;
         document.head.appendChild(cfgScript);
       });
+    }
+
+    // Memuat konfigurasi otomatis dari `/backend/config.js` (dengan cadangan `/config.js`) saat di luar sandbox GAS
+    async function ensureBackendConfigLoaded() {
+      if (isGasEnvironment) return;
+      if (isConfiguredBackendUrl_(window.__ROS_BACKEND_URL__)) return;
+      if (isConfiguredBackendUrl_(DEFAULT_REMOTE_API_URL)) return;
+
+      // Hitung direktori dasar yang aman (termasuk jika URL tidak diakhiri "/", mis. /Ros?page=peserta)
+      let configBaseDir = './';
+      try {
+        const u = new URL(window.location.href);
+        if (u.origin && u.origin !== 'null') {
+          if (/\.html?$/i.test(u.pathname)) {
+            u.pathname = u.pathname.replace(/[^/]*$/, '');
+          } else if (!u.pathname.endsWith('/')) {
+            u.pathname = u.pathname + '/';
+          }
+          configBaseDir = u.origin + u.pathname;
+        }
+      } catch (e) {}
+
+      const cacheBust = `?v=${Date.now()}`;
+      await loadConfigScriptOnce_(`${configBaseDir}backend/config.js${cacheBust}`, 5000);
+      if (isConfiguredBackendUrl_(window.__ROS_BACKEND_URL__)) return;
+
+      // Cadangan bila config.js ditempatkan di root repository GitHub
+      await loadConfigScriptOnce_(`${configBaseDir}config.js${cacheBust}`, 5000);
     }
 
     // State Global Aplikasi
@@ -3116,6 +3204,7 @@
 
       // Pastikan semua modal tertutup agar tidak ada overlay nyangkut saat ganti profil
       document.querySelectorAll('[id$="-modal"]').forEach(m => m.classList.add('hidden'));
+      document.documentElement.classList.remove('ros-peserta-route');
       document.body.classList.remove('peserta-light-mode');
 
       appState.currentUser = null;
@@ -3167,6 +3256,7 @@
 
     async function enterDashboardView() {
       // Lepas class ringan milik portal peserta & hentikan scanner jika sebelumnya dari halaman peserta
+      document.documentElement.classList.remove('ros-peserta-route');
       document.body.classList.remove('peserta-light-mode');
       await stopPesertaHtBarcodeScanner();
       await stopStaffHtBarcodeScanner();
@@ -3815,47 +3905,118 @@
 
     function selectStaffEventQrTab(tabType) {
       appState.staffQrTab = tabType === 'PULANG' ? 'PULANG' : 'DATANG';
-
+      const isPulang = appState.staffQrTab === 'PULANG';
       const btnDatang = document.getElementById('btn-staff-qr-datang');
       const btnPulang = document.getElementById('btn-staff-qr-pulang');
       const badge = document.getElementById('staff-qr-type-badge');
 
-      if (appState.staffQrTab === 'DATANG') {
-        if (btnDatang) btnDatang.className = 'py-3 px-4 rounded-2xl bg-[#232b20] text-[#F09b49] font-extrabold text-xs transition flex items-center justify-center gap-2 shadow';
-        if (btnPulang) btnPulang.className = 'py-3 px-4 rounded-2xl bg-[#e2d6c6]/45 hover:bg-[#e2d6c6]/70 text-[#232b20] font-extrabold text-xs transition flex items-center justify-center gap-2';
-        if (badge) badge.textContent = 'QR Absen Datang';
-      } else {
-        if (btnPulang) btnPulang.className = 'py-3 px-4 rounded-2xl bg-[#232b20] text-[#F09b49] font-extrabold text-xs transition flex items-center justify-center gap-2 shadow';
-        if (btnDatang) btnDatang.className = 'py-3 px-4 rounded-2xl bg-[#e2d6c6]/45 hover:bg-[#e2d6c6]/70 text-[#232b20] font-extrabold text-xs transition flex items-center justify-center gap-2';
-        if (badge) badge.textContent = 'QR Absen Pulang';
-      }
+      const activeClass = 'py-3 px-4 rounded-2xl bg-[#232b20] text-[#F09b49] font-extrabold text-xs transition flex items-center justify-center gap-2 shadow';
+      const inactiveClass = 'py-3 px-4 rounded-2xl bg-[#e2d6c6]/45 hover:bg-[#e2d6c6]/70 text-[#232b20] font-extrabold text-xs transition flex items-center justify-center gap-2';
+
+      if (btnDatang) btnDatang.className = isPulang ? inactiveClass : activeClass;
+      if (btnPulang) btnPulang.className = isPulang ? activeClass : inactiveClass;
+      if (badge) badge.textContent = isPulang ? 'QR Absen Pulang' : 'QR Absen Datang';
 
       renderStaffEventQrCode();
-      refreshScopedIcons();
+    }
+
+    // Menormalisasi URL publik frontend agar tidak mengarah ke sandbox GAS atau memicu redirect tanpa "/"
+    function normalizeFrontendBaseUrl_(rawUrl) {
+      const clean = String(rawUrl || '').trim().replace(/#.*$/, '').replace(/\?.*$/, '');
+      if (!clean || !/^https?:\/\//i.test(clean)) return '';
+      if (/script\.google\.com|googleusercontent\.com/i.test(clean)) return '';
+      try {
+        const u = new URL(clean);
+        if (!u.pathname) {
+          u.pathname = '/';
+        } else if (!u.pathname.endsWith('/') && !/\.html?$/i.test(u.pathname)) {
+          u.pathname = u.pathname + '/';
+        }
+        return u.origin + u.pathname;
+      } catch (e) {
+        return clean;
+      }
     }
 
     function getBaseAppUrl() {
-      const publicOverride = (window.__ROS_FRONTEND_URL__ || DEFAULT_FRONTEND_PUBLIC_URL || '').trim();
-      if (publicOverride && /^https?:\/\//i.test(publicOverride)) {
-        return publicOverride.replace(/#.*$/, '').replace(/\?.*$/, '');
-      }
+      const configuredFrontend = normalizeFrontendBaseUrl_(window.__ROS_FRONTEND_URL__);
+      if (configuredFrontend) return configuredFrontend;
+
+      const currentLiveUrl = normalizeFrontendBaseUrl_(window.location.href);
+      if (currentLiveUrl) return currentLiveUrl;
+
       if (window.__ROS_APP_URL__ && String(window.__ROS_APP_URL__).startsWith('http')) {
-        return String(window.__ROS_APP_URL__).trim();
+        return String(window.__ROS_APP_URL__).trim().replace(/#.*$/, '').replace(/\?.*$/, '');
       }
-      const raw = window.location.href.split('#')[0].split('?')[0];
-      return raw.startsWith('http') ? raw : 'https://teamros08.github.io/Ros/';
+      return normalizeFrontendBaseUrl_(DEFAULT_FRONTEND_PUBLIC_URL) || 'https://teamros08.github.io/Ros/';
+    }
+
+    function buildStaffQrTargetUrl(evt) {
+      const base = getBaseAppUrl();
+      // Pangkas nama/lokasi hanya pada parameter tampilan cadangan agar QR tetap ringkas & mudah di-scan
+      const shortName = String(evt.name || '').trim().slice(0, 42);
+      const shortLoc = String(evt.location || '').trim().slice(0, 36);
+      const qrParamsObj = {
+        page: 'peserta',
+        type: appState.staffQrTab,
+        eventId: evt.id,
+        eventName: shortName,
+        eventDate: evt.date || '',
+        eventLoc: shortLoc
+      };
+
+      // Jika backend/config.js belum terisi tetapi ada apiUrl tersimpan di perangkat petugas, sertakan di QR
+      const configUrlReady = isConfiguredBackendUrl_(window.__ROS_BACKEND_URL__) || isConfiguredBackendUrl_(DEFAULT_REMOTE_API_URL);
+      const activeApiUrl = getRemoteApiUrl();
+      if (!configUrlReady && activeApiUrl) {
+        qrParamsObj.apiUrl = activeApiUrl;
+      }
+
+      const params = new URLSearchParams(qrParamsObj);
+      return `${base}?${params.toString()}`;
+    }
+
+    async function copyStaffQrLink() {
+      const url = String(window.__ROS_LAST_QR_URL__ || '').trim();
+      if (!url) {
+        showToast('Belum ada link QR untuk disalin.', 'warning');
+        return;
+      }
+      try {
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(url);
+        } else {
+          const tempInput = document.createElement('textarea');
+          tempInput.value = url;
+          tempInput.style.position = 'fixed';
+          tempInput.style.opacity = '0';
+          document.body.appendChild(tempInput);
+          tempInput.select();
+          document.execCommand('copy');
+          tempInput.remove();
+        }
+        showToast('Link Portal Peserta berhasil disalin.', 'success');
+      } catch (err) {
+        showToast('Gagal menyalin link otomatis. Gunakan tombol Buka Portal.', 'warning');
+      }
     }
 
     async function renderStaffEventQrCode() {
       const container = document.getElementById('staff-qr-canvas-container');
       const nameEl = document.getElementById('staff-qr-event-name');
       const locEl = document.getElementById('staff-qr-event-loc');
+      const controlsEl = document.getElementById('staff-qr-link-controls');
+      const openLinkEl = document.getElementById('staff-qr-open-link');
+      const previewEl = document.getElementById('staff-qr-url-preview');
+      const warnEl = document.getElementById('staff-qr-backend-warning');
       if (!container) return;
 
       const evt = appState.activeEvent;
       if (!evt || evt.isActivated === false || evt.isEnded) {
+        window.__ROS_LAST_QR_URL__ = '';
         if (nameEl) nameEl.textContent = 'Menunggu Event Aktif dari ROS00';
         if (locEl) locEl.textContent = '-';
+        if (controlsEl) controlsEl.classList.add('hidden');
         container.innerHTML = `<span class="text-xs text-slate-400 text-center">QR Code akan muncul saat event aktif.</span>`;
         return;
       }
@@ -3863,36 +4024,45 @@
       if (nameEl) nameEl.textContent = `${evt.name} (${evt.date})`;
       if (locEl) locEl.textContent = evt.location;
 
-      const base = getBaseAppUrl();
-      const params = new URLSearchParams({
-        page: 'peserta',
-        type: appState.staffQrTab,
-        eventId: evt.id,
-        eventName: evt.name,
-        eventDate: evt.date,
-        eventLoc: evt.location
-      });
+      const targetUrl = buildStaffQrTargetUrl(evt);
+      window.__ROS_LAST_QR_URL__ = targetUrl;
 
-      const targetUrl = `${base}?${params.toString()}`;
+      if (controlsEl) controlsEl.classList.remove('hidden');
+      if (openLinkEl) openLinkEl.href = targetUrl;
+      if (previewEl) previewEl.textContent = targetUrl;
+      if (warnEl) {
+        const needsConfig = !isGasEnvironment && !getRemoteApiUrl();
+        warnEl.classList.toggle('hidden', !needsConfig);
+      }
+
       container.innerHTML = '';
 
       try {
         await ensureQrCodeLoaded();
+        const eccLevel = targetUrl.length > 140 ? QRCode.CorrectLevel.L : QRCode.CorrectLevel.M;
         new QRCode(container, {
           text: targetUrl,
-          width: 172,
-          height: 172,
+          width: 180,
+          height: 180,
           colorDark: '#232b20',
           colorLight: '#FFFFFF',
-          correctLevel: QRCode.CorrectLevel.M
+          correctLevel: eccLevel
         });
+        const qrCanvas = container.querySelector('canvas');
+        const qrImg = container.querySelector('img');
+        if (qrCanvas) qrCanvas.style.maxWidth = '100%';
+        if (qrImg) {
+          qrImg.style.maxWidth = '100%';
+          qrImg.style.height = 'auto';
+        }
       } catch (err) {
         const imgFallback = document.createElement('img');
-        imgFallback.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(targetUrl)}`;
+        imgFallback.src = `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(targetUrl)}`;
         imgFallback.alt = 'QR Absen Peserta';
-        imgFallback.className = 'w-[172px] h-[172px] rounded-xl object-contain';
+        imgFallback.className = 'w-[180px] h-[180px] rounded-xl object-contain';
         container.appendChild(imgFallback);
       }
+      refreshScopedIcons(controlsEl || document);
     }
 
     // =========================================================================
@@ -5472,47 +5642,215 @@
     // =========================================================================
     function buildMergedUrlParams() {
       const merged = {};
+      const keyAliasMap = {
+        page: 'page',
+        type: 'type',
+        eventid: 'eventId',
+        eventname: 'eventName',
+        eventdate: 'eventDate',
+        eventloc: 'eventLoc',
+        apiurl: 'apiUrl'
+      };
       const applySearchString = (searchStr) => {
         if (!searchStr) return;
-        const clean = searchStr.startsWith('?') ? searchStr.slice(1) : searchStr;
-        new URLSearchParams(clean).forEach((v, k) => { merged[k] = v; });
+        try {
+          // Normalisasi "&amp;" serta query string yang ter-encode ulang oleh scanner/redirect
+          let clean = String(searchStr).replace(/&amp;/gi, '&').replace(/^[?#]/, '');
+          if (!clean.includes('=') && /%3D/i.test(clean)) {
+            try { clean = decodeURIComponent(clean); } catch (e) {}
+            clean = clean.replace(/&amp;/gi, '&').replace(/^[?#]/, '');
+          }
+          new URLSearchParams(clean).forEach((v, k) => {
+            if (k && v !== undefined && v !== null && String(v).trim() !== '') {
+              const rawKey = String(k).trim();
+              const canonicalKey = keyAliasMap[rawKey.toLowerCase()] || rawKey;
+              merged[canonicalKey] = String(v);
+            }
+          });
+        } catch (e) {}
       };
 
       applySearchString(window.location.search);
-      if (window.location.hash && window.location.hash.includes('?')) {
-        applySearchString(window.location.hash.split('?')[1]);
+
+      // Antisipasi scanner/aplikasi pihak ketiga yang meng-encode "?" menjadi "%3F" di URL
+      if (!window.location.search) {
+        try {
+          const decodedHref = decodeURIComponent(String(window.location.href || ''));
+          const qMatch = decodedHref.match(/\?([^#]+)/);
+          if (qMatch && qMatch[1]) {
+            applySearchString(qMatch[1]);
+          }
+        } catch (e) {}
+      }
+
+      // Mendukung format hash: #peserta?eventId=..., #/peserta?..., atau #page=peserta&eventId=...
+      const rawHash = String(window.location.hash || '').replace(/^#/, '');
+      if (rawHash) {
+        const qIdx = rawHash.indexOf('?');
+        if (qIdx >= 0) {
+          const hashRoute = rawHash.slice(0, qIdx).trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+          if (['peserta', 'portal', 'portal-peserta'].includes(hashRoute) && !merged.page) {
+            merged.page = 'peserta';
+          }
+          applySearchString(rawHash.slice(qIdx + 1));
+        } else if (rawHash.includes('=')) {
+          applySearchString(rawHash);
+        } else {
+          const hashRoute = rawHash.trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+          if (['peserta', 'portal', 'portal-peserta'].includes(hashRoute) && !merged.page) {
+            merged.page = 'peserta';
+          }
+        }
       }
 
       const injected = window.__ROS_INITIAL_PARAMS__;
       if (injected && typeof injected === 'object') {
         Object.keys(injected).forEach(k => {
           if (injected[k] !== undefined && injected[k] !== null && injected[k] !== '') {
-            merged[k] = String(injected[k]);
+            const canonicalKey = keyAliasMap[String(k).toLowerCase()] || String(k);
+            merged[canonicalKey] = String(injected[k]);
           }
         });
       }
       return merged;
     }
 
+    /**
+     * Membaca parameter query & hash langsung dari Google Apps Script Web App
+     * (wajib di dalam iframe GAS karena window.location.search selalu kosong di sandbox).
+     */
+    function getGasUrlParamsAsync(timeoutMs = 1500) {
+      return new Promise((resolve) => {
+        if (
+          typeof google === 'undefined' ||
+          !google.script ||
+          !google.script.url ||
+          typeof google.script.url.getLocation !== 'function'
+        ) {
+          resolve({});
+          return;
+        }
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            resolve({});
+          }
+        }, timeoutMs);
+
+        try {
+          google.script.url.getLocation((locationObj) => {
+            if (settled) return;
+            settled = true;
+            clearTimeout(timer);
+            const result = {};
+            try {
+              if (locationObj && locationObj.parameter && typeof locationObj.parameter === 'object') {
+                Object.keys(locationObj.parameter).forEach(k => {
+                  const val = locationObj.parameter[k];
+                  if (val !== undefined && val !== null && String(val).trim() !== '') {
+                    result[k] = String(val);
+                  }
+                });
+              }
+              if (locationObj && locationObj.hash) {
+                const h = String(locationObj.hash).replace(/^#/, '');
+                const qIdx = h.indexOf('?');
+                if (qIdx >= 0) {
+                  const route = h.slice(0, qIdx).trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+                  if (['peserta', 'portal', 'portal-peserta'].includes(route) && !result.page) {
+                    result.page = 'peserta';
+                  }
+                  new URLSearchParams(h.slice(qIdx + 1).replace(/&amp;/gi, '&')).forEach((v, k) => {
+                    if (!result[k]) result[k] = v;
+                  });
+                } else if (h.includes('=')) {
+                  new URLSearchParams(h.replace(/&amp;/gi, '&')).forEach((v, k) => {
+                    if (!result[k]) result[k] = v;
+                  });
+                } else if (/^\/?(peserta|portal|portal-peserta)\/?$/i.test(h.trim()) && !result.page) {
+                  result.page = 'peserta';
+                }
+              }
+            } catch (e) {}
+            resolve(result);
+          });
+        } catch (err) {
+          if (!settled) {
+            settled = true;
+            clearTimeout(timer);
+            resolve({});
+          }
+        }
+      });
+    }
+
+    /**
+     * Menentukan apakah URL saat ini harus membuka Portal Peserta Mandiri.
+     */
+    function isPesertaPortalRoute(params) {
+      const p = params || {};
+      const rawPage = String(p.page || '').trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+      if (rawPage === 'peserta' || rawPage === 'portal' || rawPage === 'portal-peserta') {
+        return true;
+      }
+      // Antisipasi bila parameter "page" atau "type" terhapus/berubah oleh redirect/shortener
+      if (String(p.eventId || '').trim()) {
+        return true;
+      }
+      try {
+        const cleanHash = String(window.location.hash || '').replace(/^#/, '').split('?')[0].trim().toLowerCase().replace(/^\/+|\/+$/g, '');
+        if (cleanHash === 'peserta' || cleanHash === 'portal' || cleanHash === 'portal-peserta') {
+          return true;
+        }
+        const cleanPath = String(window.location.pathname || '').trim().toLowerCase().replace(/\/+$/, '');
+        if (cleanPath.endsWith('/peserta') || cleanPath.endsWith('/peserta.html')) {
+          return true;
+        }
+      } catch (e) {}
+      return false;
+    }
+
+    function revealPesertaPortalShellImmediately() {
+      document.documentElement.classList.add('ros-peserta-route');
+      document.body.classList.add('peserta-light-mode');
+      document.querySelectorAll('[id$="-modal"]').forEach(m => m.classList.add('hidden'));
+      document.getElementById('login-view')?.classList.add('hidden');
+      document.getElementById('main-dashboard-view')?.classList.add('hidden');
+      document.getElementById('peserta-portal-view')?.classList.remove('hidden');
+    }
+
     async function initPesertaPortalView(params) {
-      // Hentikan polling & scanner dashboard jika berpindah langsung dari ROS00/ROS01 ke portal peserta
+      // Hentikan polling dashboard dan tampilkan kerangka Portal Peserta SEGERA sebelum proses async apa pun
       if (appState.pollingTimer) {
         clearInterval(appState.pollingTimer);
         appState.pollingTimer = null;
       }
-      await stopStaffHtBarcodeScanner();
-      await stopPesertaHtBarcodeScanner();
-      document.querySelectorAll('[id$="-modal"]').forEach(m => m.classList.add('hidden'));
-
-      document.body.classList.add('peserta-light-mode');
-      document.getElementById('login-view')?.classList.add('hidden');
-      document.getElementById('main-dashboard-view')?.classList.add('hidden');
-      document.getElementById('peserta-portal-view')?.classList.remove('hidden');
+      revealPesertaPortalShellImmediately();
       window.scrollTo({ top: 0, behavior: 'auto' });
+
+      // Bersihkan pesan error/sukses lama
+      const feedbackEl = document.getElementById('peserta-portal-feedback');
+      if (feedbackEl) {
+        feedbackEl.classList.add('hidden');
+        feedbackEl.textContent = '';
+      }
+
+      // Hentikan scanner lama tanpa menghalangi tampilan portal
+      stopStaffHtBarcodeScanner().catch(() => {});
+      stopPesertaHtBarcodeScanner().catch(() => {});
 
       const type = String(params.type || 'DATANG').toUpperCase() === 'PULANG' ? 'PULANG' : 'DATANG';
       appState.pesertaContext.attendanceType = type;
       appState.pesertaContext.eventId = params.eventId || null;
+
+      // Tampilkan info event sementara dari parameter QR agar peserta tidak melihat teks kosong saat memuat backend
+      const evNameEl = document.getElementById('peserta-event-name');
+      const evMetaEl = document.getElementById('peserta-event-meta');
+      if (evNameEl && params.eventName) evNameEl.textContent = params.eventName;
+      if (evMetaEl && (params.eventDate || params.eventLoc)) {
+        evMetaEl.textContent = `${params.eventDate || '-'} • ${params.eventLoc || '-'}`;
+      }
 
       const badgeEl = document.getElementById('peserta-qr-mode-badge');
       const submitBtn = document.getElementById('btn-submit-peserta-portal');
@@ -5546,21 +5884,36 @@
       renderPesertaProfessionGrid('');
       refreshScopedIcons();
 
+      // Beri pesan diagnosa jelas apabila backend Google Apps Script belum diisi di backend/config.js
+      if (!isGasEnvironment && !getRemoteApiUrl()) {
+        showPesertaFeedback(
+          'Koneksi server belum diatur. Isi window.__ROS_BACKEND_URL__ di file backend/config.js dengan URL Web App Google Apps Script (/exec) Anda agar daftar peserta tampil.',
+          'error'
+        );
+      }
+
       try {
         const state = await BackendAPI.getInitialState(params.eventId || null, null);
         const evt = state && state.activeEvent;
         appState.activeEvent = evt || null;
         appState.participants = (state && state.participants) || [];
 
-        const evNameEl = document.getElementById('peserta-event-name');
-        const evMetaEl = document.getElementById('peserta-event-meta');
         if (evt) {
           appState.pesertaContext.eventId = evt.id;
           if (evNameEl) evNameEl.textContent = evt.name;
           if (evMetaEl) evMetaEl.textContent = `${evt.date} • ${evt.location}`;
+          if (evt.isEnded) {
+            if (submitBtn) submitBtn.disabled = true;
+            showPesertaFeedback('Event ini sudah diakhiri/dikunci oleh panitia.', 'warning');
+          } else if (evt.isActivated === false) {
+            showPesertaFeedback('Event ini sedang dinonaktifkan sementara oleh panitia.', 'warning');
+          }
         } else {
           if (evNameEl) evNameEl.textContent = params.eventName || 'Event Tidak Aktif';
           if (evMetaEl) evMetaEl.textContent = `${params.eventDate || '-'} • ${params.eventLoc || '-'}`;
+          if (isGasEnvironment || getRemoteApiUrl()) {
+            showPesertaFeedback('Event tidak ditemukan di server atau sudah dinonaktifkan/diakhiri oleh ROS00.', 'warning');
+          }
         }
 
         populateHtDatabaseDatalist();
@@ -5836,7 +6189,12 @@
     // =========================================================================
     // BOOTSTRAP APLIKASI & EVENT LISTENERS
     // =========================================================================
-    document.addEventListener('DOMContentLoaded', async () => {
+    let rosAppBootstrapped = false;
+
+    async function bootstrapRosApplication() {
+      if (rosAppBootstrapped) return;
+      rosAppBootstrapped = true;
+
       updateAnalogClockWidget();
       setInterval(updateAnalogClockWidget, 1000);
 
@@ -5855,11 +6213,45 @@
       populateHtDatabaseDatalist();
       refreshScopedIcons();
 
-      const params = buildMergedUrlParams();
+      // 1. Baca parameter sinkron terlebih dahulu agar halaman Portal Peserta langsung tampil tanpa flash Login
+      let params = buildMergedUrlParams();
+      if (isPesertaPortalRoute(params)) {
+        revealPesertaPortalShellImmediately();
+      }
+
+      // 2. Jika berjalan di iframe Google Apps Script, baca juga query/hash via google.script.url.getLocation()
+      if (isGasEnvironment) {
+        const gasParams = await getGasUrlParamsAsync();
+        params = Object.assign({}, gasParams, params);
+        if (isPesertaPortalRoute(params)) {
+          revealPesertaPortalShellImmediately();
+        }
+      }
+
       syncBackendConfigFromUrl(params);
       await ensureBackendConfigLoaded();
+      syncBackendConfigFromUrl(params);
 
-      if (String(params.page || '').toLowerCase() === 'peserta') {
+      // Pantau perubahan hash dan pemulihan cache halaman (bfcache) agar QR selalu membuka Portal Peserta
+      window.addEventListener('hashchange', async () => {
+        const hashParams = buildMergedUrlParams();
+        if (isPesertaPortalRoute(hashParams)) {
+          syncBackendConfigFromUrl(hashParams);
+          await initPesertaPortalView(hashParams);
+        }
+      });
+
+      window.addEventListener('pageshow', async (ev) => {
+        if (!ev.persisted) return;
+        const pageParams = buildMergedUrlParams();
+        if (isPesertaPortalRoute(pageParams)) {
+          syncBackendConfigFromUrl(pageParams);
+          await ensureBackendConfigLoaded();
+          await initPesertaPortalView(pageParams);
+        }
+      });
+
+      if (isPesertaPortalRoute(params)) {
         await initPesertaPortalView(params);
         return;
       }
@@ -5870,7 +6262,13 @@
         await enterDashboardView();
         switchDashboardSubPage(1);
       }
-    });
+    }
+
+    // Jalankan langsung tanpa menunggu script defer eksternal (mis. unpkg.com) selesai diunduh
+    bootstrapRosApplication();
+    document.addEventListener('DOMContentLoaded', () => {
+      refreshScopedIcons();
+    }, { once: true });
 
     // =========================================================================
     // ROS WAITING GIF — DITAMBAHKAN TANPA MERUBAH KODE SEBELUMNYA
