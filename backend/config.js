@@ -12,8 +12,5 @@
  * ============================================================================
  */
 
-// URL Web App Google Apps Script (wajib berakhiran /exec)
-window.__ROS_BACKEND_URL__ = 'https://script.google.com/macros/s/AKfycby5H5G8RUhPuGw-cJFXR3wZE7wXv5DH1ulzgCy2FLX_ViPze-bd6h1rJSPbHAtlctBGOw/exec';
-
-// URL Publik Frontend (GitHub Pages) agar QR Code selalu membuka halaman HTTPS ber-kamera
-window.__ROS_PUBLIC_FRONTEND_URL__ = 'https://teamros08.github.io/Ros/';
+window.ROS_BACKEND_URL = 'https://script.google.com/macros/s/AKfycby5H5G8RUhPuGw-cJFXR3wZE7wXv5DH1ulzgCy2FLX_ViPze-bd6h1rJSPbHAtlctBGOw/exec';
+window.ROS_FRONTEND_URL = 'https://teamros08.github.io/Ros/';
