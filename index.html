@@ -758,30 +758,9 @@
                   </div>
                 </div>
 
-                <!-- Preview URL & Aksi Cepat Uji Link QR -->
-                <div id="staff-qr-link-controls" class="hidden w-full max-w-[260px] space-y-2 text-center">
-                  <div class="flex items-center justify-center gap-2">
-                    <a
-                      id="staff-qr-open-link"
-                      href="#"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="flex-1 py-2 px-3 rounded-xl bg-[#232b20] hover:bg-[#192017] text-[#F09b49] text-[11px] font-extrabold transition inline-flex items-center justify-center gap-1.5 shadow"
-                    >
-                      <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                      <span>Buka Portal</span>
-                    </a>
-                    <button
-                      type="button"
-                      onclick="copyStaffQrLink()"
-                      class="flex-1 py-2 px-3 rounded-xl bg-[#e2d6c6]/70 hover:bg-[#e2d6c6] text-[#232b20] text-[11px] font-extrabold transition inline-flex items-center justify-center gap-1.5"
-                    >
-                      <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                      <span>Salin Link</span>
-                <!-- Preview URL & Peringatan Konfigurasi QR -->
-                <div id="staff-qr-link-controls" class="hidden w-full max-w-[260px] space-y-2 text-center">
-                  <p id="staff-qr-url-preview" class="text-[10px] font-mono text-slate-500 break-all line-clamp-2 px-1"></p>
-                  <p id="staff-qr-backend-warning" class="hidden p-2 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-bold leading-snug">
+                <!-- Peringatan Konfigurasi QR (Tanpa Preview Link / Tombol Buka Portal / Salin Link) -->
+                <div id="staff-qr-link-controls" class="hidden w-full max-w-[260px] text-center">
+                  <p id="staff-qr-backend-warning" class="hidden p-2.5 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 text-[10px] font-bold leading-snug">
                     URL backend di backend/config.js masih placeholder. Isi URL Web App /exec agar HP peserta dapat memuat daftar nama.
                   </p>
                 </div>
@@ -3846,9 +3825,14 @@
             }
             return '';
           };
+          const rawPhoneVal = findVal([
+            'no hp', 'nomor hp', 'no handphone', 'nomor handphone', 'handphone',
+            'no telepon', 'nomor telepon', 'no telp', 'nomor telp', 'telpon', 'telepon', 'telp',
+            'no wa', 'nomor wa', 'whatsapp', 'wa', 'no kontak', 'kontak', 'hp', 'phone', 'mobile'
+          ]);
           return {
             name: findVal(['nama lengkap', 'nama peserta', 'nama', 'name']),
-            phone: formatPhoneLeadingZero(findVal(['no hp', 'nomor hp', 'no telepon', 'nomor telepon', 'no telp', 'nomor telp', 'no wa', 'nomor wa', 'hp', 'telepon', 'telp', 'whatsapp', 'wa', 'phone'])),
+            phone: formatPhoneLeadingZero(rawPhoneVal),
             profession: findVal(['profesi', 'jabatan', 'profession', 'role']),
             team: findVal(['tim', 'unit', 'sektor', 'team'])
           };
@@ -4050,8 +4034,6 @@
       const nameEl = document.getElementById('staff-qr-event-name');
       const locEl = document.getElementById('staff-qr-event-loc');
       const controlsEl = document.getElementById('staff-qr-link-controls');
-      const openLinkEl = document.getElementById('staff-qr-open-link');
-      const previewEl = document.getElementById('staff-qr-url-preview');
       const warnEl = document.getElementById('staff-qr-backend-warning');
       if (!container) return;
 
@@ -4071,13 +4053,9 @@
       const targetUrl = buildStaffQrTargetUrl(evt);
       window.__ROS_LAST_QR_URL__ = targetUrl;
 
-      if (controlsEl) controlsEl.classList.remove('hidden');
-      if (openLinkEl) openLinkEl.href = targetUrl;
-      if (previewEl) previewEl.textContent = targetUrl;
-      if (warnEl) {
-        const needsConfig = !isGasEnvironment && !getRemoteApiUrl();
-        warnEl.classList.toggle('hidden', !needsConfig);
-      }
+      const needsConfig = !isGasEnvironment && !getRemoteApiUrl();
+      if (controlsEl) controlsEl.classList.toggle('hidden', !needsConfig);
+      if (warnEl) warnEl.classList.toggle('hidden', !needsConfig);
 
       container.innerHTML = '';
 
@@ -4275,8 +4253,8 @@
       if (htDbCountBadge) htDbCountBadge.textContent = `${dbList.length} Nomor Terdaftar`;
       if (htDbStatusText) htDbStatusText.textContent = `Sumber: ${stock.htDatabaseFileName}`;
 
-      const canEditHt = Boolean(evt) && !isEnded && (isRos0 ? appState.isRos0EditingStock : !stock.htIsSubmitted);
-      const canEditRompi = Boolean(evt) && !isEnded && (isRos0 ? appState.isRos0EditingStock : !stock.rompiIsSubmitted);
+      const canEditHt = Boolean(evt) && !isEnded && (isRos0 ? true : !stock.htIsSubmitted);
+      const canEditRompi = Boolean(evt) && !isEnded && (isRos0 ? true : !stock.rompiIsSubmitted);
 
       document.getElementById('ht-stock-lock-badge')?.classList.toggle('hidden', canEditHt || !stock.htIsSubmitted);
       document.getElementById('rompi-stock-lock-badge')?.classList.toggle('hidden', canEditRompi || !stock.rompiIsSubmitted);
@@ -6393,17 +6371,26 @@
 
         populateHtDatabaseDatalist();
 
-        const selectEl = document.getElementById('peserta-select-name');
-        if (selectEl) {
-          if (!appState.participants.length) {
-            selectEl.innerHTML = `<option value="">-- Belum Ada Daftar Peserta --</option>`;
-          } else {
-            selectEl.innerHTML = `<option value="">-- Pilih Nama Lengkap Anda --</option>` +
-              appState.participants.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${escapeHtml(p.profession)})</option>`).join('');
-          }
-        }
+        renderPesertaNameDropdown();
       } catch (err) {
         showPesertaFeedback(err.message || 'Gagal memuat data event.', 'error');
+      }
+    }
+
+    function renderPesertaNameDropdown() {
+      const selectEl = document.getElementById('peserta-select-name');
+      if (!selectEl) return;
+      const isPulang = appState.pesertaContext.attendanceType === 'PULANG';
+      const availableParticipants = (appState.participants || []).filter(p =>
+        isPulang ? !p.pulangAt : !p.datangAt
+      );
+      if (!availableParticipants.length) {
+        selectEl.innerHTML = (appState.participants || []).length
+          ? `<option value="">-- Semua Peserta Sudah Absen --</option>`
+          : `<option value="">-- Belum Ada Daftar Peserta --</option>`;
+      } else {
+        selectEl.innerHTML = `<option value="">-- Pilih Nama Lengkap Anda --</option>` +
+          availableParticipants.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)} (${escapeHtml(p.profession)})</option>`).join('');
       }
     }
 
@@ -6649,6 +6636,16 @@
         });
         await stopPesertaHtBarcodeScanner();
         const labelMode = appState.pesertaContext.attendanceType === 'PULANG' ? 'Absen Pulang' : 'Absen Datang';
+        const targetPart = (appState.participants || []).find(item => item.id === participantId);
+        if (targetPart) {
+          if (appState.pesertaContext.attendanceType === 'PULANG') {
+            targetPart.pulangAt = res.pulangAt || formatTimestampWIB();
+          } else {
+            targetPart.datangAt = res.datangAt || formatTimestampWIB();
+          }
+        }
+        renderPesertaNameDropdown();
+        handlePesertaNameChange();
         showPesertaFeedback(`Berhasil! ${labelMode} atas nama ${res.name} telah tercatat.`, 'success');
         showToast(`${labelMode} berhasil dicatat.`, 'success');
         if (typeof window.showPesertaWaitingGif === 'function') {
